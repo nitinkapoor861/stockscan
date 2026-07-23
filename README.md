@@ -31,11 +31,21 @@ Allow the camera when asked.
 
 ## Use
 
-1. **Dados** tab → *Escolher ficheiro CSV* → pick the POS export.
+1. **Data** tab → *Choose CSV file* → pick the POS export.
    Import runs once. Data lives inside the phone. Repeat whenever stock changes.
-2. **Ler** tab → *Abrir câmara* → hold the label inside the amber frame.
-   Beep + vibrate = read. Card shows stock, price, and the shelf plate.
-3. **Procurar** tab → type a code or part of the description when a label is torn or unreadable.
+2. **Scan** tab → *Open camera* → hold the label inside the amber frame.
+   Beep + vibrate = read. Card shows in stock, total bought, price, and the shelf plate.
+3. **Search** tab → type a code or part of the description when a label is torn or unreadable.
+
+## Fields shown
+
+| Card cell | POS column |
+|---|---|
+| In stock | first number of `Quantidade Em Stock` |
+| Total bought | second number of `Quantidade Em Stock` |
+| Price | `Preço` |
+| With fitting | `DIRECT CUSTOMER MONTAGEM PRICE` |
+| Zone / Box / UP / OD | parsed out of `Prateleira / Caixa` |
 
 ## Expected CSV
 
@@ -57,6 +67,5 @@ inlined ZXing decoder runs instead (~0.5–1.5 s per read).
 
 ## Updating the app later
 
-Re-upload the changed file to GitHub and bump `CACHE = "stockscan-v1"` in `sw.js`
-to `v2`. Phones pick up the new version on next open. The imported catalogue is
+Re-upload the changed file to GitHub and bump the `CACHE` version string in `sw.js`. Phones pick up the new version on next open. The imported catalogue is
 not affected.

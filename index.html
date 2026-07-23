@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
@@ -100,9 +100,10 @@ main{padding:14px;padding-bottom:40px}
 .card .desc{font-size:14px;line-height:1.4;font-weight:600;margin-bottom:12px}
 
 /* stock + price strip */
-.strip{display:flex;gap:8px}
+.strip{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:620px){.strip{grid-template-columns:repeat(4,1fr)}}
 .cellbox{
-  flex:1;background:var(--ink);color:var(--paper);border-radius:8px;padding:9px 10px;min-width:0
+  background:var(--ink);color:var(--paper);border-radius:8px;padding:9px 10px;min-width:0
 }
 .cellbox u{
   display:block;font-family:var(--mono);font-size:9px;letter-spacing:.16em;
@@ -130,7 +131,9 @@ main{padding:14px;padding-bottom:40px}
 }
 .chip b{font-family:var(--mono);font-weight:700;color:var(--paper);letter-spacing:.04em}
 .chip.lg b{font-size:24px;line-height:1.15}
-.chip.sm b{font-size:15px;line-height:1.3}
+.chip.sm b{font-size:23px;line-height:1.15}
+.chip.sm{border:2px solid var(--amber)}
+.chip.sm b{color:var(--amber)}
 .chip.lg{background:var(--amber)}
 .chip.lg u{color:#6B4A16}
 .chip.lg b{color:var(--ink)}
@@ -183,13 +186,13 @@ table.meta td:first-child{color:var(--dim);letter-spacing:.1em;text-transform:up
 
 <div id="top">
   <h1>Stock&nbsp;Scan</h1>
-  <span id="count">0 itens</span>
+  <span id="count">0 items</span>
 </div>
 
 <div id="tabs" role="tablist">
-  <button role="tab" aria-selected="true"  data-p="scan">Ler</button>
-  <button role="tab" aria-selected="false" data-p="find">Procurar</button>
-  <button role="tab" aria-selected="false" data-p="data">Dados</button>
+  <button role="tab" aria-selected="true"  data-p="scan">Scan</button>
+  <button role="tab" aria-selected="false" data-p="find">Search</button>
+  <button role="tab" aria-selected="false" data-p="data">Data</button>
 </div>
 
 <main>
@@ -198,39 +201,39 @@ table.meta td:first-child{color:var(--dim);letter-spacing:.1em;text-transform:up
     <div id="camwrap">
       <video id="cam" playsinline muted autoplay></video>
       <div id="reticle" hidden><i></i></div>
-      <div id="camoff">Câmara desligada<br>Toque em ABRIR CÂMARA</div>
+      <div id="camoff">Camera off<br>Tap OPEN CAMERA</div>
     </div>
     <div class="row">
-      <button class="bigbtn" id="btnCam">Abrir câmara</button>
-      <button class="bigbtn ghost" id="btnTorch" hidden>Luz</button>
+      <button class="bigbtn" id="btnCam">Open camera</button>
+      <button class="bigbtn ghost" id="btnTorch" hidden>Light</button>
     </div>
     <div id="result"></div>
-    <h2 class="sec" id="recentHdr" hidden>Últimas leituras</h2>
+    <h2 class="sec" id="recentHdr" hidden>Recent scans</h2>
     <div id="recent"></div>
   </section>
 
   <!-- ================= FIND ================= -->
   <section class="pane" id="p-find" hidden>
-    <input id="search" inputmode="search" autocomplete="off" placeholder="código ou descrição…">
+    <input id="search" inputmode="search" autocomplete="off" placeholder="code or description…">
     <div id="hits"></div>
   </section>
 
   <!-- ================= DATA ================= -->
   <section class="pane" id="p-data" hidden>
     <div id="drop">
-      Arraste o CSV para aqui<br>ou
-      <div style="margin-top:12px"><button class="bigbtn" id="btnPick">Escolher ficheiro CSV</button></div>
+      Drag the CSV file here<br>or
+      <div style="margin-top:12px"><button class="bigbtn" id="btnPick">Choose CSV file</button></div>
       <input type="file" id="file" accept=".csv,.txt,text/csv" hidden>
     </div>
-    <h2 class="sec">Catálogo carregado</h2>
+    <h2 class="sec">Loaded catalogue</h2>
     <table class="meta"><tbody id="metaBody"></tbody></table>
-    <h2 class="sec">Manutenção</h2>
-    <button class="bigbtn ghost" id="btnClear">Apagar catálogo</button>
+    <h2 class="sec">Maintenance</h2>
+    <button class="bigbtn ghost" id="btnClear">Clear catalogue</button>
     <p class="note">
-      O ficheiro esperado é a exportação do POS com <code>;</code> como separador e as colunas
+      Expects the POS export: semicolon-separated, with the columns
       <code>Código De Barras</code>, <code>Descrição</code>, <code>Preço</code>,
-      <code>Quantidade Em Stock</code>, <code>Prateleira / Caixa</code>.
-      Tudo fica guardado dentro do telemóvel — funciona sem internet.
+      <code>Quantidade Em Stock</code> and <code>Prateleira / Caixa</code>.
+      Everything is stored inside the phone — no internet needed.
     </p>
   </section>
 </main>
@@ -351,7 +354,7 @@ function importText(text, fname){
   const delim = (first.split(";").length >= first.split(",").length) ? ";" :
                 (first.split("\t").length > 2 ? "\t" : ",");
   const rows=splitCSV(text, delim).filter(r=>r.some(c=>String(c).trim()!==""));
-  if(rows.length<2) throw new Error("Ficheiro sem linhas de dados.");
+  if(rows.length<2) throw new Error("File has no data rows.");
   const heads=rows[0].map(h=>String(h).trim());
 
   const cCode = pickCol(heads,["Código De Barras","Codigo De Barras","barcode","codigo","ean"]);
@@ -361,7 +364,7 @@ function importText(text, fname){
   const cQty  = pickCol(heads,["Quantidade Em Stock","quantidade","stock","qty"]);
   const cLoc  = pickCol(heads,["Prateleira / Caixa","Prateleira","localizacao","location","caixa"]);
   const cId   = pickCol(heads,["ID","id","ref"]);
-  if(cCode<0) throw new Error("Coluna de código de barras não encontrada.");
+  if(cCode<0) throw new Error("Barcode column not found.");
 
   const out=[];
   for(let i=1;i<rows.length;i++){
@@ -401,42 +404,43 @@ async function boot(){
 }
 
 /* ========== rendering ========== */
-function paintCount(){ $("#count").textContent = ROWS.length ? ROWS.length.toLocaleString("pt-PT")+" itens" : "sem dados"; }
+function paintCount(){ $("#count").textContent = ROWS.length ? ROWS.length.toLocaleString("en-GB")+" items" : "no data"; }
 function paintMeta(){
   const b=$("#metaBody");
-  if(!ROWS.length){ b.innerHTML='<tr><td colspan="2" style="color:var(--dim)">Nenhum catálogo importado</td></tr>'; return; }
+  if(!ROWS.length){ b.innerHTML='<tr><td colspan="2" style="color:var(--dim)">No catalogue imported yet</td></tr>'; return; }
   const d=META.when?new Date(META.when):null;
   b.innerHTML=[
-    ["Ficheiro", META.file||"—"],
-    ["Importado", d?d.toLocaleString("pt-PT"):"—"],
-    ["Artigos", ROWS.length.toLocaleString("pt-PT")],
-    ["Com stock", ROWS.filter(r=>r.qty>0).length.toLocaleString("pt-PT")],
-    ["Sem localização", ROWS.filter(r=>!r.loc).length.toLocaleString("pt-PT")],
-    ["Separador", META.delim===";"?"ponto e vírgula":META.delim||"—"]
+    ["File", META.file||"—"],
+    ["Imported", d?d.toLocaleString("en-GB"):"—"],
+    ["Products", ROWS.length.toLocaleString("en-GB")],
+    ["In stock", ROWS.filter(r=>r.qty>0).length.toLocaleString("en-GB")],
+    ["No location", ROWS.filter(r=>!r.loc).length.toLocaleString("en-GB")],
+    ["Separator", META.delim===";"?"semicolon":META.delim||"—"]
   ].map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
 }
 
 function plateHTML(loc){
   const p=parseLoc(loc);
-  if(!p) return `<div class="plate none"><u>Localização</u><div class="raw">SEM LOCALIZAÇÃO NO FICHEIRO</div></div>`;
-  if(!p.any) return `<div class="plate"><u>Localização</u><div class="raw">${esc(p.raw)}</div></div>`;
+  if(!p) return `<div class="plate none"><u>Location</u><div class="raw">NO LOCATION IN FILE</div></div>`;
+  if(!p.any) return `<div class="plate"><u>Location</u><div class="raw">${esc(p.raw)}</div></div>`;
   const c=[];
-  if(p.zona)  c.push(`<div class="chip lg"><u>Zona</u><b>${esc(p.zona)}</b></div>`);
-  if(p.caixa) c.push(`<div class="chip lg"><u>Caixa</u><b>${esc(p.caixa)}</b></div>`);
+  if(p.zona)  c.push(`<div class="chip lg"><u>Zone</u><b>${esc(p.zona)}</b></div>`);
+  if(p.caixa) c.push(`<div class="chip lg"><u>Box</u><b>${esc(p.caixa)}</b></div>`);
   if(p.upn)   c.push(`<div class="chip sm"><u>UP</u><b>${esc(p.upn)}</b></div>`);
   if(p.od)    c.push(`<div class="chip sm"><u>OD</u><b>${esc(p.od)}</b></div>`);
-  return `<div class="plate"><u>Localização</u><div class="chips">${c.join("")}</div></div>`;
+  return `<div class="plate"><u>Location</u><div class="chips">${c.join("")}</div></div>`;
 }
 
 function cardHTML(r){
   const zero = !(r.qty>0);
   return `<div class="card">
     <div class="code">${esc(r.code)}<small>${r.id?"ID "+esc(r.id):""}</small></div>
-    <div class="desc">${esc(r.desc||"(sem descrição)")}</div>
+    <div class="desc">${esc(r.desc||"(no description)")}</div>
     <div class="strip">
-      <div class="cellbox ${zero?"zero":"ok"}"><u>Em stock</u><b>${r.qty}${r.alt!=null?` <s>/ ${r.alt}</s>`:""}</b></div>
-      <div class="cellbox"><u>Preço</u><b style="font-size:17px">${esc(eur(r.p1))}</b></div>
-      ${r.p2!=null?`<div class="cellbox"><u>C/ montagem</u><b style="font-size:17px">${esc(eur(r.p2))}</b></div>`:""}
+      <div class="cellbox ${zero?"zero":"ok"}"><u>In stock</u><b>${r.qty}</b></div>
+      <div class="cellbox"><u>Total bought</u><b>${r.alt!=null?r.alt:"—"}</b></div>
+      <div class="cellbox"><u>Price</u><b style="font-size:17px">${esc(eur(r.p1))}</b></div>
+      <div class="cellbox"><u>With fitting</u><b style="font-size:17px">${esc(eur(r.p2))}</b></div>
     </div>
     ${plateHTML(r.loc)}
   </div>`;
@@ -445,7 +449,7 @@ function cardHTML(r){
 function showResult(code){
   const r = lookup(code);
   $("#result").innerHTML = r ? cardHTML(r)
-    : `<div class="miss"><b>${esc(code)}</b>Código não existe no catálogo importado</div>`;
+    : `<div class="miss"><b>${esc(code)}</b>This code is not in the imported catalogue</div>`;
   pushRecent(code, r);
 }
 function lookup(code){
@@ -463,8 +467,8 @@ function paintRecent(){
   $("#recent").innerHTML = RECENT.map(x=>`
     <button class="hit" data-code="${esc(x.code)}">
       <div class="h1">${esc(x.code)}</div>
-      <div class="h2">${esc(x.desc||"— não encontrado —")}</div>
-      <div class="h3">${x.qty==null?"":"STOCK "+x.qty+" · "}${new Date(x.t).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})}</div>
+      <div class="h2">${esc(x.desc||"— not found —")}</div>
+      <div class="h3">${x.qty==null?"":"STOCK "+x.qty+" · "}${new Date(x.t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</div>
     </button>`).join("");
 }
 $("#recent").addEventListener("click",e=>{
@@ -486,9 +490,9 @@ function runSearch(q){
     <button class="hit" data-code="${esc(r.code)}">
       <div class="h1">${esc(r.code)}</div>
       <div class="h2">${esc(r.desc)}</div>
-      <div class="h3">STOCK ${r.qty} · ${esc(eur(r.p1))} · ${esc(r.loc||"sem localização")}</div>
+      <div class="h3">STOCK ${r.qty} · ${esc(eur(r.p1))} · ${esc(r.loc||"no location")}</div>
     </button>`).join("")
-    : `<div class="note">Sem resultados para “${esc(q)}”.</div>`;
+    : `<div class="note">No results for “${esc(q)}”.</div>`;
 }
 $("#hits").addEventListener("click",e=>{
   const b=e.target.closest("[data-code]"); if(!b) return;
@@ -518,16 +522,16 @@ async function readFile(f){
     const n=importText(text,f.name);
     await persist();
     paintCount(); paintMeta();
-    toast(n.toLocaleString("pt-PT")+" artigos importados");
+    toast(n.toLocaleString("en-GB")+" products imported");
     switchTab("scan");
-  }catch(err){ console.error(err); toast("Erro: "+err.message); }
+  }catch(err){ console.error(err); toast("Error: "+err.message); }
 }
 $("#btnClear").addEventListener("click",async()=>{
-  if(!confirm("Apagar o catálogo guardado no telemóvel?")) return;
+  if(!confirm("Clear the catalogue stored on this phone?")) return;
   ROWS=[];INDEX=new Map();META={};RECENT=[];
   await kvDel("catalog"); await kvDel("recent");
   paintCount();paintMeta();paintRecent();$("#result").innerHTML="";
-  toast("Catálogo apagado");
+  toast("Catalogue cleared");
 });
 
 /* ========== scanner ========== */
@@ -546,15 +550,15 @@ function beep(){
 
 async function startCam(){
   if(running) { stopCam(); return; }
-  if(!ROWS.length){ toast("Importe primeiro o CSV (separador Dados)"); switchTab("data"); return; }
-  if(!window.isSecureContext){ toast("A câmara exige HTTPS — abra pelo link do GitHub Pages"); return; }
+  if(!ROWS.length){ toast("Import the CSV first — Data tab"); switchTab("data"); return; }
+  if(!window.isSecureContext){ toast("Camera needs HTTPS — open the GitHub Pages link"); return; }
   try{
     stream = await navigator.mediaDevices.getUserMedia({
       video:{ facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080},
               focusMode:"continuous", advanced:[{focusMode:"continuous"}] },
       audio:false
     });
-  }catch(err){ toast("Sem acesso à câmara: "+err.name); return; }
+  }catch(err){ toast("No camera access: "+err.name); return; }
 
   const v=$("#cam"); v.srcObject=stream; await v.play().catch(()=>{});
   track = stream.getVideoTracks()[0];
@@ -562,7 +566,7 @@ async function startCam(){
   $("#btnTorch").hidden = !("torch" in caps);
   torchOn=false;
   $("#camoff").hidden=true; $("#reticle").hidden=false;
-  $("#btnCam").textContent="Parar";
+  $("#btnCam").textContent="Stop";
   running=true;
 
   // native detector where it exists (Android Chrome) — much faster
@@ -590,14 +594,14 @@ function stopCam(){
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
   track=null; torchOn=false;
   $("#cam").srcObject=null; $("#camoff").hidden=false; $("#reticle").hidden=true;
-  $("#btnCam").textContent="Abrir câmara"; $("#btnTorch").hidden=true;
+  $("#btnCam").textContent="Open camera"; $("#btnTorch").hidden=true;
 }
 $("#btnCam").addEventListener("click",startCam);
 $("#btnTorch").addEventListener("click",async()=>{
   if(!track) return;
   torchOn=!torchOn;
-  try{ await track.applyConstraints({advanced:[{torch:torchOn}]}); $("#btnTorch").textContent = torchOn?"Luz ON":"Luz"; }
-  catch(e){ toast("Luz não suportada"); }
+  try{ await track.applyConstraints({advanced:[{torch:torchOn}]}); $("#btnTorch").textContent = torchOn?"Light ON":"Light"; }
+  catch(e){ toast("Torch not supported"); }
 });
 
 const cv=document.createElement("canvas"), cx=cv.getContext("2d",{willReadFrequently:true});
