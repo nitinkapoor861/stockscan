@@ -169,6 +169,32 @@ h2.sec{
   border:2px dashed var(--mat-3);border-radius:12px;padding:26px 16px;text-align:center;
   font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim)
 }
+#veil{
+  position:fixed;inset:0;background:rgba(8,14,17,.86);z-index:80;
+  display:flex;align-items:center;justify-content:center;padding:20px
+}
+#veil[hidden]{display:none}
+.sheet{
+  background:var(--mat-2);border:1px solid var(--line);border-radius:14px;
+  padding:20px;max-width:400px;width:100%
+}
+.sheet h3{
+  margin:0 0 8px;font-family:var(--mono);font-size:12px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--amber)
+}
+.sheet p{margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--dim)}
+.sheet input{
+  width:100%;padding:13px 14px;border-radius:10px;background:var(--mat);
+  border:1px solid var(--mat-3);color:var(--paper);font-family:var(--mono);font-size:16px
+}
+.sheet .err{color:var(--red);font-size:12px;font-family:var(--mono);margin-top:8px;min-height:15px}
+#syncbar{
+  font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim);
+  padding:8px 12px;background:var(--mat-2);border:1px solid var(--mat-3);
+  border-radius:8px;margin-bottom:12px
+}
+#syncbar[hidden]{display:none}
+#syncbar.warn{color:var(--amber);border-color:var(--amber)}
 #toast{
   position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);
   background:var(--paper);color:var(--ink);padding:11px 18px;border-radius:999px;
@@ -198,6 +224,7 @@ table.meta td:first-child{color:var(--dim);letter-spacing:.1em;text-transform:up
 <main>
   <!-- ================= SCAN ================= -->
   <section class="pane" id="p-scan">
+    <div id="syncbar" hidden></div>
     <div id="camwrap">
       <video id="cam" playsinline muted autoplay></video>
       <div id="reticle" hidden><i></i></div>
@@ -227,8 +254,18 @@ table.meta td:first-child{color:var(--dim);letter-spacing:.1em;text-transform:up
     </div>
     <h2 class="sec">Loaded catalogue</h2>
     <table class="meta"><tbody id="metaBody"></tbody></table>
+    <h2 class="sec">Share with the team</h2>
+    <p class="note" style="margin-top:0">
+      Publish the catalogue once and every phone that opens the link gets it automatically.
+      The file is encrypted with a password you choose — without it the file is unreadable,
+      so your prices stay private even in a public repository.
+    </p>
+    <button class="bigbtn" id="btnPublish">Publish catalogue file</button>
+    <button class="bigbtn ghost" id="btnResync" style="margin-top:10px">Check for team update now</button>
+
     <h2 class="sec">Maintenance</h2>
     <button class="bigbtn ghost" id="btnClear">Clear catalogue</button>
+    <button class="bigbtn ghost" id="btnForget" style="margin-top:10px">Forget catalogue password</button>
     <p class="note">
       Expects the POS export: semicolon-separated, with the columns
       <code>Código De Barras</code>, <code>Descrição</code>, <code>Preço</code>,
@@ -237,6 +274,19 @@ table.meta td:first-child{color:var(--dim);letter-spacing:.1em;text-transform:up
     </p>
   </section>
 </main>
+
+<div id="veil" hidden>
+  <div class="sheet">
+    <h3>Catalogue password</h3>
+    <p id="passWhy">A shared catalogue is published for this shop. Enter the password to unlock it on this phone. You only do this once.</p>
+    <input type="password" id="passIn" autocomplete="off" placeholder="password">
+    <div class="err" id="passErr"></div>
+    <div class="row">
+      <button class="bigbtn" id="passOk">Unlock</button>
+      <button class="bigbtn ghost" id="passCancel">Later</button>
+    </div>
+  </div>
+</div>
 
 <div id="toast"></div>
 
@@ -386,7 +436,7 @@ function importText(text, fname){
   }
   for(const r of out) r.s = (r.code+" "+r.desc+" "+r.loc).toLowerCase();
   ROWS=out;
-  META={ file:fname, when:new Date().toISOString(), n:out.length, delim,
+  META={ file:fname, when:new Date().toISOString(), n:out.length, delim, source:"local",
          cols:heads.filter(Boolean).length };
   buildIndex();
   return out.length;
@@ -401,6 +451,8 @@ async function boot(){
     const rc=await kvGet("recent"); if(Array.isArray(rc)) RECENT=rc;
   }catch(e){ console.warn(e); }
   paintCount(); paintMeta(); paintRecent();
+  if(!ROWS.length) syncMsg("Looking for the shared catalogue…");
+  syncRemote(false).catch(e=>console.warn(e));
 }
 
 /* ========== rendering ========== */
@@ -410,6 +462,7 @@ function paintMeta(){
   if(!ROWS.length){ b.innerHTML='<tr><td colspan="2" style="color:var(--dim)">No catalogue imported yet</td></tr>'; return; }
   const d=META.when?new Date(META.when):null;
   b.innerHTML=[
+    ["Source", META.source==="team" ? "shared catalogue" : "imported on this phone"],
     ["File", META.file||"—"],
     ["Imported", d?d.toLocaleString("en-GB"):"—"],
     ["Products", ROWS.length.toLocaleString("en-GB")],
@@ -532,6 +585,134 @@ $("#btnClear").addEventListener("click",async()=>{
   await kvDel("catalog"); await kvDel("recent");
   paintCount();paintMeta();paintRecent();$("#result").innerHTML="";
   toast("Catalogue cleared");
+});
+
+/* ========== shared catalogue (encrypted, served from the same folder) ========== */
+const REMOTE="catalog.enc", MAGIC=[83,83,67,49]; // "SSC1"
+
+const te=new TextEncoder(), td=new TextDecoder();
+async function deriveKey(pass,salt){
+  const km=await crypto.subtle.importKey("raw",te.encode(pass),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},
+    km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+const canZip = ()=> typeof CompressionStream!=="undefined";
+async function gzip(u8){
+  if(!canZip()) return {z:0,d:u8};
+  const b=await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+  return {z:1,d:new Uint8Array(b)};
+}
+async function gunzip(u8){
+  const b=await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  return new Uint8Array(b);
+}
+async function sha256hex(u8){
+  const h=new Uint8Array(await crypto.subtle.digest("SHA-256",u8));
+  return Array.from(h,b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+async function packCatalogue(pass){
+  const payload=te.encode(JSON.stringify({rows:ROWS,meta:META,at:Date.now()}));
+  const g=await gzip(payload);
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveKey(pass,salt);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,g.d));
+  const out=new Uint8Array(33+ct.length);
+  out.set(MAGIC,0); out[4]=g.z; out.set(salt,5); out.set(iv,21); out.set(ct,33);
+  return out;
+}
+async function unpackCatalogue(bytes,pass){
+  for(let i=0;i<4;i++) if(bytes[i]!==MAGIC[i]) throw new Error("BADFILE");
+  const z=bytes[4], salt=bytes.slice(5,21), iv=bytes.slice(21,33), ct=bytes.slice(33);
+  const key=await deriveKey(pass,salt);
+  let plain;
+  try{ plain=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ct)); }
+  catch(e){ throw new Error("BADPASS"); }
+  if(z){ if(!canZip()) throw new Error("NOZIP"); plain=await gunzip(plain); }
+  return JSON.parse(td.decode(plain));
+}
+
+/* password sheet */
+let passResolve=null;
+function askPass(why){
+  $("#passWhy").textContent = why || "A shared catalogue is published for this shop. Enter the password to unlock it on this phone. You only do this once.";
+  $("#passErr").textContent=""; $("#passIn").value="";
+  $("#veil").hidden=false; setTimeout(()=>$("#passIn").focus(),80);
+  return new Promise(r=>{ passResolve=r; });
+}
+function closePass(v){ $("#veil").hidden=true; const r=passResolve; passResolve=null; if(r) r(v); }
+$("#passOk").addEventListener("click",()=>closePass($("#passIn").value));
+$("#passCancel").addEventListener("click",()=>closePass(null));
+$("#passIn").addEventListener("keydown",e=>{ if(e.key==="Enter") closePass($("#passIn").value); });
+
+function syncMsg(text,warn){
+  const b=$("#syncbar");
+  if(!text){ b.hidden=true; return; }
+  b.hidden=false; b.textContent=text; b.classList.toggle("warn",!!warn);
+}
+
+async function syncRemote(manual){
+  if(!location.protocol.startsWith("http")) return;
+  if(!window.isSecureContext){ if(manual) toast("Shared catalogue needs HTTPS"); return; }
+  let bytes;
+  try{
+    const r=await fetch(REMOTE+"?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    bytes=new Uint8Array(await r.arrayBuffer());
+  }catch(e){
+    if(manual) toast(navigator.onLine ? "No catalogue published yet" : "Offline — using the copy on this phone");
+    return;
+  }
+  const hash=await sha256hex(bytes);
+  const seen=await kvGet("remoteHash").catch(()=>null);
+  if(hash===seen && ROWS.length){ if(manual) toast("Already up to date"); return; }
+
+  let pass=await kvGet("pass").catch(()=>null);
+  let data=null;
+  for(let attempt=0;attempt<4;attempt++){
+    if(!pass){
+      pass=await askPass(ROWS.length
+        ? "A new catalogue was published. Enter the password to load it."
+        : null);
+      if(pass===null){ syncMsg("Shared catalogue locked — tap Data to unlock",true); return; }
+    }
+    try{ data=await unpackCatalogue(bytes,pass); break; }
+    catch(err){
+      if(err.message==="BADPASS"){ pass=null; $("#passErr").textContent="Wrong password"; await new Promise(r=>setTimeout(r,60)); continue; }
+      if(err.message==="NOZIP"){ toast("This browser is too old to open the catalogue"); return; }
+      toast("Catalogue file is not readable"); return;
+    }
+  }
+  if(!data){ syncMsg("Could not unlock the shared catalogue",true); return; }
+
+  ROWS=data.rows||[]; META=data.meta||{}; META.source="team"; META.at=data.at||Date.now();
+  buildIndex(); await persist();
+  await kvSet("remoteHash",hash); await kvSet("pass",pass);
+  paintCount(); paintMeta();
+  syncMsg("Catalogue synced · "+ROWS.length.toLocaleString("en-GB")+" products");
+  setTimeout(()=>syncMsg(""),4000);
+  toast("Catalogue updated — "+ROWS.length.toLocaleString("en-GB")+" products");
+}
+
+$("#btnResync").addEventListener("click",()=>syncRemote(true));
+$("#btnForget").addEventListener("click",async()=>{
+  await kvDel("pass"); await kvDel("remoteHash");
+  toast("Password forgotten on this phone");
+});
+$("#btnPublish").addEventListener("click",async()=>{
+  if(!ROWS.length){ toast("Import a CSV first"); return; }
+  const pass=await askPass("Choose a password for the shared catalogue file. Everyone in the shop types this once on their phone. Keep it somewhere safe — it cannot be recovered.");
+  if(!pass){ return; }
+  if(pass.length<4){ toast("Password too short"); return; }
+  try{
+    const bytes=await packCatalogue(pass);
+    const url=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+    const a=document.createElement("a"); a.href=url; a.download="catalog.enc"; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+    await kvSet("pass",pass);
+    toast("catalog.enc saved — upload it to GitHub");
+  }catch(e){ console.error(e); toast("Could not build the file"); }
 });
 
 /* ========== scanner ========== */

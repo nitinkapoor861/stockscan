@@ -7,6 +7,7 @@ Barcode → stock, price, shelf location. Android + iPhone. Zero cost, forever.
 | File | What |
 |---|---|
 | `index.html` | The whole app. ZXing scanner is **inlined** — no CDN, no internet needed after first load. |
+| `catalog.enc` | *Optional.* The encrypted shared catalogue, produced by **Data → Publish catalogue file**. Upload it and every phone loads the stock automatically. |
 | `sw.js` | Service worker — makes it work fully offline. |
 | `manifest.webmanifest` | Makes "Add to Home Screen" behave like a real app. |
 | `icon-192.png` / `icon-512.png` | App icons. |
@@ -29,10 +30,41 @@ Free forever. No card, no store account, no review.
 
 Allow the camera when asked.
 
+## Sharing with the team (why a colleague sees no results)
+
+The catalogue lives **inside each phone**, not inside the link. Sending someone the
+link gives them the app but not the data — their app is empty until it gets a catalogue.
+
+Two ways to fix that:
+
+**A. Quick — WhatsApp the CSV**
+Send the POS export to the person. They open the app → **Data** → *Choose CSV file*.
+Fine for one or two people; you must resend it every time stock changes.
+
+**B. Proper — publish it once, everyone gets it automatically**
+
+1. On your phone or PC: import the CSV as usual, then **Data → Publish catalogue file**.
+2. Choose a password. This encrypts the file — the repository is public, so without
+   this step your prices, stock and shelf map would be readable by anyone. With it,
+   the file is useless to anybody who doesn't know the password.
+3. A file called `catalog.enc` downloads. Upload it to the GitHub repo, same place
+   as `index.html`.
+4. Now anyone who opens the link is asked for the password once, and the whole
+   catalogue loads by itself. After that it works offline like before.
+
+**Updating stock later:** re-import the new CSV → *Publish catalogue file* again →
+upload the new `catalog.enc` over the old one. Every phone picks it up the next time
+it opens the app with internet, and says "Catalogue updated". Nobody retypes the password.
+
+Use the same password every time you publish, or everyone has to type the new one.
+There is no password recovery — if you lose it, just publish again with a new one and
+tell the team.
+
 ## Use
 
 1. **Data** tab → *Choose CSV file* → pick the POS export.
    Import runs once. Data lives inside the phone. Repeat whenever stock changes.
+   (If a shared catalogue is published, this happens automatically instead — see above.)
 2. **Scan** tab → *Open camera* → hold the label inside the amber frame.
    Beep + vibrate = read. Card shows in stock, total bought, price, and the shelf plate.
 3. **Search** tab → type a code or part of the description when a label is torn or unreadable.
