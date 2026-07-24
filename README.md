@@ -51,8 +51,21 @@ Free forever. No card, no store account, no review.
 - **Android (Chrome):** open the link → menu ⋮ → *Add to Home screen*.
 - **iPhone (must be Safari):** open the link → Share → *Add to Home Screen*.
 
-Allow the camera when asked. Then **Data → My shop** and tap whichever shop that person
-works in. That choice stays on the phone.
+Allow the camera when asked. The app then asks which shop the person is in — they must
+pick one before they can start. That choice stays on the phone.
+
+## Which shop am I in?
+
+- **First time on a phone:** the app blocks until a shop is picked. Nobody starts scanning
+  with the wrong shop by accident.
+- **Every day after:** the shop name sits in the top-right corner the whole time. Tapping it
+  changes shop in one step.
+- **First open of a new day:** a small bar asks *Still working at Odivelas? — Yes / Change shop*.
+  It does not block anything; scanning works while it sits there. Answer it once and it goes
+  away for the rest of the day.
+
+Getting this wrong is not dangerous — every shop's stock is shown on every scan either way.
+The setting only decides which shop appears first and carries the amber bar.
 
 ## The morning job
 
