@@ -1,0 +1,6 @@
+{
+  "shops": [
+    { "id": "intendente", "name": "Intendente", "file": "stock-intendente.csv" },
+    { "id": "odivelas",   "name": "Odivelas",   "file": "stock-odivelas.csv" }
+  ]
+}

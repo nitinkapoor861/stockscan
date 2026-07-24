@@ -1,23 +1,46 @@
 # Stock Scan — PWA
 
-Barcode → stock, price, shelf location. Android + iPhone. Zero cost, forever.
+Scan a barcode, see stock, price and shelf location — across every shop at once.
+Android + iPhone. Zero cost, forever.
 
 ## Files
 
 | File | What |
 |---|---|
-| `index.html` | The whole app. ZXing scanner is **inlined** — no CDN, no internet needed after first load. |
-| `catalog.enc` | *Optional.* The encrypted shared catalogue, produced by **Data → Publish catalogue file**. Upload it and every phone loads the stock automatically. |
-| `sw.js` | Service worker — makes it work fully offline. |
+| `index.html` | The whole app. The barcode decoder is **inlined** — no CDN, works offline. |
+| `sw.js` | Service worker — makes it work offline. |
+| `shops.json` | **The shop list.** Edit this to add, rename or remove a shop. |
 | `manifest.webmanifest` | Makes "Add to Home Screen" behave like a real app. |
 | `icon-192.png` / `icon-512.png` | App icons. |
+| `robots.txt` | Keeps the app out of search engines. |
+| `stock-intendente.csv` | **You upload this daily.** Intendente stock. |
+| `stock-odivelas.csv` | **You upload this daily.** Odivelas stock. |
+
+## The shop list
+
+`shops.json` controls everything:
+
+```json
+{
+  "shops": [
+    { "id": "intendente", "name": "Intendente", "file": "stock-intendente.csv" },
+    { "id": "odivelas",   "name": "Odivelas",   "file": "stock-odivelas.csv" }
+  ]
+}
+```
+
+- `name` is what staff see on screen.
+- `file` is the exact filename you upload for that shop.
+- To add a third shop, add a third line and start uploading its file. Nothing else changes —
+  every phone picks up the new shop by itself.
+- `id` must stay the same once chosen; changing it makes phones treat it as a new shop.
 
 ## Put it online (free, one time, ~10 minutes)
 
 The camera **requires HTTPS**. Opening the file from the phone's storage will not work.
 
 1. github.com → **New repository** → name it `stockscan` → **Public** → Create.
-2. **Add file → Upload files** → drag all 5 files in (not the folder — the files) → Commit.
+2. **Add file → Upload files** → drag all the files in (the files, not the folder) → Commit.
 3. **Settings → Pages** → Source: *Deploy from a branch* → Branch `main`, folder `/ (root)` → Save.
 4. Wait ~1 minute. URL: `https://YOURNAME.github.io/stockscan/`
 
@@ -28,46 +51,43 @@ Free forever. No card, no store account, no review.
 - **Android (Chrome):** open the link → menu ⋮ → *Add to Home screen*.
 - **iPhone (must be Safari):** open the link → Share → *Add to Home Screen*.
 
-Allow the camera when asked.
+Allow the camera when asked. Then **Data → My shop** and tap whichever shop that person
+works in. That choice stays on the phone.
 
-## Sharing with the team (why a colleague sees no results)
+## The morning job
 
-The catalogue lives **inside each phone**, not inside the link. Sending someone the
-link gives them the app but not the data — their app is empty until it gets a catalogue.
+For each shop:
 
-Two ways to fix that:
+1. Export the stock from that shop's POS.
+2. Rename the file to exactly the name in `shops.json` — `stock-intendente.csv` or
+   `stock-odivelas.csv`. The POS filename changes every day; the app looks for a fixed name.
+3. GitHub repo → **Add file → Upload files** → drop both files in → *Commit changes*.
+   Confirm when it asks about replacing.
 
-**A. Quick — WhatsApp the CSV**
-Send the POS export to the person. They open the app → **Data** → *Choose CSV file*.
-Fine for one or two people; you must resend it every time stock changes.
+About a minute later every phone shows `Updated 23 Jul 09:14 · 5,689 items` and works
+offline for the rest of the day. Nobody imports anything. A new colleague only needs the link.
 
-**B. Proper — publish it once, everyone gets it automatically**
-
-1. On your phone or PC: import the CSV as usual, then **Data → Publish catalogue file**.
-2. Choose a password. This encrypts the file — the repository is public, so without
-   this step your prices, stock and shelf map would be readable by anyone. With it,
-   the file is useless to anybody who doesn't know the password.
-3. A file called `catalog.enc` downloads. Upload it to the GitHub repo, same place
-   as `index.html`.
-4. Now anyone who opens the link is asked for the password once, and the whole
-   catalogue loads by itself. After that it works offline like before.
-
-**Updating stock later:** re-import the new CSV → *Publish catalogue file* again →
-upload the new `catalog.enc` over the old one. Every phone picks it up the next time
-it opens the app with internet, and says "Catalogue updated". Nobody retypes the password.
-
-Use the same password every time you publish, or everyone has to type the new one.
-There is no password recovery — if you lose it, just publish again with a new one and
-tell the team.
+Each shop's file is checked separately, so uploading only one shop's export updates only
+that shop — the other keeps its previous data until you replace it.
 
 ## Use
 
-1. **Data** tab → *Choose CSV file* → pick the POS export.
-   Import runs once. Data lives inside the phone. Repeat whenever stock changes.
-   (If a shared catalogue is published, this happens automatically instead — see above.)
-2. **Scan** tab → *Open camera* → hold the label inside the amber frame.
-   Beep + vibrate = read. Card shows in stock, total bought, price, and the shelf plate.
-3. **Search** tab → type a code or part of the description when a label is torn or unreadable.
+1. **Scan** tab → *Open camera* → hold the label inside the amber frame.
+   Beep + vibrate = read.
+2. The card shows the price at the top, then **one block per shop**: in stock, total bought,
+   and the shelf plate. Your own shop comes first with an amber bar. A shop that doesn't
+   carry the part says *not listed*.
+3. **Search** tab → type a code or part of the description when a label is torn.
+   Results show stock in every shop, e.g. `ODI 4 · INT 0`.
+
+## When each phone refreshes
+
+- when the app is opened
+- when it comes back from the background
+- when it reconnects to the internet
+- **Data → Check for update now**
+
+Files are fingerprinted, so an unchanged file is never downloaded twice.
 
 ## Fields shown
 
@@ -78,6 +98,9 @@ tell the team.
 | Price | `Preço` |
 | With fitting | `DIRECT CUSTOMER MONTAGEM PRICE` |
 | Zone / Box / UP / OD | parsed out of `Prateleira / Caixa` |
+| All shops | every shop's stock added together |
+
+If one shop prices a part differently, that shop's own price is shown on its block.
 
 ## Expected CSV
 
@@ -99,5 +122,5 @@ inlined ZXing decoder runs instead (~0.5–1.5 s per read).
 
 ## Updating the app later
 
-Re-upload the changed file to GitHub and bump the `CACHE` version string in `sw.js`. Phones pick up the new version on next open. The imported catalogue is
-not affected.
+Re-upload the changed file to GitHub and bump the `CACHE` version string in `sw.js`.
+Phones pick up the new version on next open. Stored catalogues are not affected.

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Stock Scan</title>
+<meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#16242B">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,199 +13,134 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{
-  --mat:#16242B;        /* ESD bench mat */
-  --mat-2:#1F343D;
-  --mat-3:#2A464F;
-  --line:#38606B;
-  --paper:#F2F0E9;      /* thermal label stock */
-  --ink:#0E1519;        /* label print */
-  --amber:#F2A33C;      /* shelf signal */
-  --green:#4FB286;
-  --red:#E0574B;
-  --dim:#8FAAB3;
+  --mat:#16242B; --mat-2:#1F343D; --mat-3:#2A464F; --line:#38606B;
+  --paper:#F2F0E9; --paper-2:#E4E1D7; --ink:#0E1519;
+  --amber:#F2A33C; --green:#4FB286; --red:#E0574B; --dim:#8FAAB3;
   --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
-body{
-  background:var(--mat);color:var(--paper);font-family:var(--sans);
-  overscroll-behavior:none;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-}
+body{background:var(--mat);color:var(--paper);font-family:var(--sans);overscroll-behavior:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 
-/* ---- chrome ---- */
-#top{
-  display:flex;align-items:center;gap:10px;
-  padding:10px 14px;border-bottom:1px solid var(--mat-3);
-  background:var(--mat-2);position:sticky;top:0;z-index:20
-}
-#top h1{
-  margin:0;font-family:var(--mono);font-size:13px;font-weight:700;
-  letter-spacing:.22em;text-transform:uppercase
-}
-#count{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em}
-.iconbtn{padding:8px 10px;border-radius:8px;background:var(--mat-3);font-size:15px;line-height:1}
+#top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--mat-3);
+  background:var(--mat-2);position:sticky;top:0;z-index:20}
+#top h1{margin:0;font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase}
+#count{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em;text-align:right}
 
-/* ---- tabs ---- */
 #tabs{display:flex;background:var(--mat-2);border-bottom:1px solid var(--mat-3);position:sticky;top:45px;z-index:19}
-#tabs button{
-  flex:1;padding:11px 4px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--dim);border-bottom:2px solid transparent
-}
+#tabs button{flex:1;padding:11px 4px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--dim);border-bottom:2px solid transparent}
 #tabs button[aria-selected=true]{color:var(--amber);border-bottom-color:var(--amber)}
 
 main{padding:14px;padding-bottom:40px}
 .pane[hidden]{display:none}
 
-/* ---- camera ---- */
-#camwrap{
-  position:relative;width:100%;aspect-ratio:4/3;background:#000;
-  border-radius:12px;overflow:hidden;border:1px solid var(--mat-3)
-}
+#syncbar{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim);padding:8px 12px;
+  background:var(--mat-2);border:1px solid var(--mat-3);border-radius:8px;margin-bottom:12px}
+#syncbar[hidden]{display:none}
+#syncbar.warn{color:var(--amber);border-color:var(--amber)}
+
+#camwrap{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;
+  overflow:hidden;border:1px solid var(--mat-3)}
 #cam{width:100%;height:100%;object-fit:cover;display:block}
-#reticle{
-  position:absolute;inset:0;pointer-events:none;
-  display:flex;align-items:center;justify-content:center
-}
-#reticle i{
-  display:block;width:82%;height:26%;border:2px solid var(--amber);border-radius:6px;
-  box-shadow:0 0 0 2000px rgba(0,0,0,.42)
-}
-#camoff{
-  position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;
-  align-items:center;justify-content:center;text-align:center;padding:20px;
-  font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim)
-}
-.bigbtn{
-  display:block;width:100%;padding:15px;border-radius:10px;background:var(--amber);color:var(--ink);
-  font-family:var(--mono);font-weight:700;font-size:14px;letter-spacing:.14em;text-transform:uppercase
-}
+#reticle{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#reticle i{display:block;width:82%;height:26%;border:2px solid var(--amber);border-radius:6px;
+  box-shadow:0 0 0 2000px rgba(0,0,0,.42)}
+#camoff{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;
+  justify-content:center;text-align:center;padding:20px;font-family:var(--mono);font-size:12px;
+  letter-spacing:.08em;color:var(--dim)}
+.bigbtn{display:block;width:100%;padding:15px;border-radius:10px;background:var(--amber);color:var(--ink);
+  font-family:var(--mono);font-weight:700;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
 .bigbtn.ghost{background:var(--mat-3);color:var(--paper)}
 .row{display:flex;gap:10px;margin-top:10px}
 .row>*{flex:1}
 
-/* ---- label card (the physical label, on screen) ---- */
-.card{
-  background:var(--paper);color:var(--ink);border-radius:10px;padding:14px;
-  margin-top:14px;box-shadow:0 8px 22px rgba(0,0,0,.45)
-}
-.card .code{
-  font-family:var(--mono);font-size:30px;font-weight:700;letter-spacing:.06em;
-  border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:10px;
-  display:flex;align-items:baseline;gap:10px
-}
+/* ---- result card = the label, on screen ---- */
+.card{background:var(--paper);color:var(--ink);border-radius:10px;padding:14px;margin-top:14px;
+  box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.card .code{font-family:var(--mono);font-size:30px;font-weight:700;letter-spacing:.06em;
+  border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:10px;display:flex;align-items:baseline;gap:10px}
 .card .code small{font-size:10px;letter-spacing:.18em;color:#5A6A70;font-weight:600;margin-left:auto}
 .card .desc{font-size:14px;line-height:1.4;font-weight:600;margin-bottom:12px}
 
-/* stock + price strip */
 .strip{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 @media(min-width:620px){.strip{grid-template-columns:repeat(4,1fr)}}
-.cellbox{
-  background:var(--ink);color:var(--paper);border-radius:8px;padding:9px 10px;min-width:0
-}
-.cellbox u{
-  display:block;font-family:var(--mono);font-size:9px;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--dim);text-decoration:none;margin-bottom:3px
-}
+.cellbox{background:var(--ink);color:var(--paper);border-radius:8px;padding:9px 10px;min-width:0}
+.cellbox u{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--dim);text-decoration:none;margin-bottom:3px}
 .cellbox b{font-family:var(--mono);font-size:20px;font-weight:700;display:block;line-height:1.1}
-.cellbox b s{font-size:11px;color:var(--dim);text-decoration:none;font-weight:400}
 .cellbox.ok b{color:var(--green)}
 .cellbox.zero b{color:var(--red)}
 
-/* ---- SIGNATURE: shelf plate ---- */
-.plate{
-  margin-top:12px;background:var(--ink);border:2px solid var(--amber);border-radius:8px;
-  padding:11px 12px
-}
-.plate>u{
-  display:block;font-family:var(--mono);font-size:9px;letter-spacing:.22em;
-  text-transform:uppercase;color:var(--amber);text-decoration:none;margin-bottom:8px
-}
+/* ---- per-shop block ---- */
+.shopwrap{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.shop{background:var(--paper-2);border-radius:9px;padding:10px 11px;border-left:5px solid #B9B4A6}
+.shop.home{border-left-color:var(--amber)}
+.shop.none{opacity:.62}
+.shophdr{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.shophdr b{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
+.shophdr span{font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;
+  color:#6B4A16;background:var(--amber);border-radius:4px;padding:2px 6px}
+.shophdr em{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:11px;color:#5A6A70}
+.shop .strip{grid-template-columns:repeat(2,1fr)}
+.shop .cellbox b{font-size:19px}
+.notlisted{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:#5A6A70;padding:4px 0}
+
+/* ---- shelf plate: the thing that gets you to the box ---- */
+.plate{margin-top:9px;background:var(--ink);border:2px solid var(--amber);border-radius:8px;padding:10px 11px}
+.plate>u{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--amber);text-decoration:none;margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .chip{background:var(--mat-2);border-radius:6px;padding:6px 10px;min-width:60px}
-.chip u{
-  display:block;font-family:var(--mono);font-size:8px;letter-spacing:.18em;
-  color:var(--dim);text-transform:uppercase;text-decoration:none
-}
-.chip b{font-family:var(--mono);font-weight:700;color:var(--paper);letter-spacing:.04em}
-.chip.lg b{font-size:24px;line-height:1.15}
-.chip.sm b{font-size:23px;line-height:1.15}
-.chip.sm{border:2px solid var(--amber)}
-.chip.sm b{color:var(--amber)}
+.chip u{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.18em;color:var(--dim);
+  text-transform:uppercase;text-decoration:none}
+.chip b{font-family:var(--mono);font-weight:700;letter-spacing:.04em;line-height:1.15}
 .chip.lg{background:var(--amber)}
 .chip.lg u{color:#6B4A16}
-.chip.lg b{color:var(--ink)}
+.chip.lg b{color:var(--ink);font-size:24px}
+.chip.sm{border:2px solid var(--amber)}
+.chip.sm b{color:var(--amber);font-size:23px}
 .plate .raw{font-family:var(--mono);font-size:12px;color:var(--paper);word-break:break-word;line-height:1.5}
 .plate.none{border-color:var(--red)}
 .plate.none>u{color:var(--red)}
 
-/* ---- misc ---- */
-.miss{
-  background:var(--mat-2);border:1px dashed var(--red);border-radius:10px;padding:18px;margin-top:14px;
-  text-align:center;font-family:var(--mono);font-size:13px;letter-spacing:.06em
-}
+.miss{background:var(--mat-2);border:1px dashed var(--red);border-radius:10px;padding:18px;margin-top:14px;
+  text-align:center;font-family:var(--mono);font-size:13px;letter-spacing:.06em}
 .miss b{display:block;font-size:22px;margin-bottom:6px;color:var(--red)}
-#search{
-  width:100%;padding:13px 14px;border-radius:10px;background:var(--mat-2);
-  border:1px solid var(--mat-3);color:var(--paper);font-family:var(--mono);font-size:16px
-}
+#search{width:100%;padding:13px 14px;border-radius:10px;background:var(--mat-2);border:1px solid var(--mat-3);
+  color:var(--paper);font-family:var(--mono);font-size:16px}
 #search::placeholder{color:var(--dim);letter-spacing:.04em}
-.hit{
-  display:block;width:100%;text-align:left;background:var(--mat-2);border:1px solid var(--mat-3);
-  border-radius:9px;padding:10px 12px;margin-top:8px
-}
+.hit{display:block;width:100%;text-align:left;background:var(--mat-2);border:1px solid var(--mat-3);
+  border-radius:9px;padding:10px 12px;margin-top:8px}
 .hit .h1{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--amber);letter-spacing:.05em}
 .hit .h2{font-size:12px;color:var(--paper);margin:3px 0;line-height:1.35;opacity:.92}
 .hit .h3{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.06em}
+.hit .h3 i{font-style:normal;color:var(--green)}
+.hit .h3 i.z{color:var(--red)}
 .note{font-size:12px;color:var(--dim);line-height:1.55;margin-top:12px}
 .note code{font-family:var(--mono);color:var(--amber);font-size:11px}
-h2.sec{
-  font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;
-  color:var(--dim);margin:22px 0 8px;font-weight:600
-}
-#drop{
-  border:2px dashed var(--mat-3);border-radius:12px;padding:26px 16px;text-align:center;
-  font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim)
-}
-#veil{
-  position:fixed;inset:0;background:rgba(8,14,17,.86);z-index:80;
-  display:flex;align-items:center;justify-content:center;padding:20px
-}
-#veil[hidden]{display:none}
-.sheet{
-  background:var(--mat-2);border:1px solid var(--line);border-radius:14px;
-  padding:20px;max-width:400px;width:100%
-}
-.sheet h3{
-  margin:0 0 8px;font-family:var(--mono);font-size:12px;letter-spacing:.2em;
-  text-transform:uppercase;color:var(--amber)
-}
-.sheet p{margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--dim)}
-.sheet input{
-  width:100%;padding:13px 14px;border-radius:10px;background:var(--mat);
-  border:1px solid var(--mat-3);color:var(--paper);font-family:var(--mono);font-size:16px
-}
-.sheet .err{color:var(--red);font-size:12px;font-family:var(--mono);margin-top:8px;min-height:15px}
-#syncbar{
-  font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim);
-  padding:8px 12px;background:var(--mat-2);border:1px solid var(--mat-3);
-  border-radius:8px;margin-bottom:12px
-}
-#syncbar[hidden]{display:none}
-#syncbar.warn{color:var(--amber);border-color:var(--amber)}
-#toast{
-  position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);
-  background:var(--paper);color:var(--ink);padding:11px 18px;border-radius:999px;
-  font-family:var(--mono);font-size:12px;letter-spacing:.06em;z-index:60;
-  opacity:0;transition:opacity .18s;pointer-events:none;max-width:88vw;text-align:center
-}
+h2.sec{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);
+  margin:22px 0 8px;font-weight:600}
+#drop{border:2px dashed var(--mat-3);border-radius:12px;padding:22px 16px;text-align:center;
+  font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim)}
+select{width:100%;padding:12px;border-radius:10px;background:var(--mat-2);border:1px solid var(--mat-3);
+  color:var(--paper);font-family:var(--mono);font-size:15px;margin-bottom:10px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--paper);color:var(--ink);padding:11px 18px;border-radius:999px;font-family:var(--mono);
+  font-size:12px;letter-spacing:.06em;z-index:60;opacity:0;transition:opacity .18s;pointer-events:none;
+  max-width:88vw;text-align:center}
 #toast.on{opacity:1}
 table.meta{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
-table.meta td{padding:7px 0;border-bottom:1px solid var(--mat-3);color:var(--paper)}
+table.meta td{padding:7px 0;border-bottom:1px solid var(--mat-3);color:var(--paper);vertical-align:top}
 table.meta td:first-child{color:var(--dim);letter-spacing:.1em;text-transform:uppercase;font-size:10px;width:44%}
+.homepick{display:flex;gap:8px;flex-wrap:wrap}
+.homepick button{flex:1;min-width:110px;padding:12px 8px;border-radius:9px;background:var(--mat-2);
+  border:1px solid var(--mat-3);font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.homepick button[aria-pressed=true]{background:var(--amber);color:var(--ink);border-color:var(--amber);font-weight:700}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -212,7 +148,7 @@ table.meta td:first-child{color:var(--dim);letter-spacing:.1em;text-transform:up
 
 <div id="top">
   <h1>Stock&nbsp;Scan</h1>
-  <span id="count">0 items</span>
+  <span id="count">no data</span>
 </div>
 
 <div id="tabs" role="tablist">
@@ -222,7 +158,6 @@ table.meta td:first-child{color:var(--dim);letter-spacing:.1em;text-transform:up
 </div>
 
 <main>
-  <!-- ================= SCAN ================= -->
   <section class="pane" id="p-scan">
     <div id="syncbar" hidden></div>
     <div id="camwrap">
@@ -239,54 +174,34 @@ table.meta td:first-child{color:var(--dim);letter-spacing:.1em;text-transform:up
     <div id="recent"></div>
   </section>
 
-  <!-- ================= FIND ================= -->
   <section class="pane" id="p-find" hidden>
     <input id="search" inputmode="search" autocomplete="off" placeholder="code or description…">
     <div id="hits"></div>
   </section>
 
-  <!-- ================= DATA ================= -->
   <section class="pane" id="p-data" hidden>
+    <h2 class="sec" style="margin-top:0">My shop</h2>
+    <div class="homepick" id="homepick"></div>
+    <p class="note" style="margin-top:8px">Your own shop is shown first on every result, with an amber bar.</p>
+
+    <h2 class="sec">Live catalogue</h2>
+    <table class="meta"><tbody id="metaBody"></tbody></table>
+    <button class="bigbtn" id="btnResync" style="margin-top:12px">Check for update now</button>
+
+    <h2 class="sec">Manual import</h2>
+    <select id="importShop"></select>
     <div id="drop">
-      Drag the CSV file here<br>or
-      <div style="margin-top:12px"><button class="bigbtn" id="btnPick">Choose CSV file</button></div>
+      Drag a CSV here<br>or
+      <div style="margin-top:12px"><button class="bigbtn ghost" id="btnPick">Choose CSV file</button></div>
       <input type="file" id="file" accept=".csv,.txt,text/csv" hidden>
     </div>
-    <h2 class="sec">Loaded catalogue</h2>
-    <table class="meta"><tbody id="metaBody"></tbody></table>
-    <h2 class="sec">Share with the team</h2>
-    <p class="note" style="margin-top:0">
-      Publish the catalogue once and every phone that opens the link gets it automatically.
-      The file is encrypted with a password you choose — without it the file is unreadable,
-      so your prices stay private even in a public repository.
-    </p>
-    <button class="bigbtn" id="btnPublish">Publish catalogue file</button>
-    <button class="bigbtn ghost" id="btnResync" style="margin-top:10px">Check for team update now</button>
+    <p class="note">Only needed for testing, or to set up a phone that has no internet yet. Normally the
+      catalogue arrives by itself from the repository.</p>
 
     <h2 class="sec">Maintenance</h2>
-    <button class="bigbtn ghost" id="btnClear">Clear catalogue</button>
-    <button class="bigbtn ghost" id="btnForget" style="margin-top:10px">Forget catalogue password</button>
-    <p class="note">
-      Expects the POS export: semicolon-separated, with the columns
-      <code>Código De Barras</code>, <code>Descrição</code>, <code>Preço</code>,
-      <code>Quantidade Em Stock</code> and <code>Prateleira / Caixa</code>.
-      Everything is stored inside the phone — no internet needed.
-    </p>
+    <button class="bigbtn ghost" id="btnClear">Clear all stored data</button>
   </section>
 </main>
-
-<div id="veil" hidden>
-  <div class="sheet">
-    <h3>Catalogue password</h3>
-    <p id="passWhy">A shared catalogue is published for this shop. Enter the password to unlock it on this phone. You only do this once.</p>
-    <input type="password" id="passIn" autocomplete="off" placeholder="password">
-    <div class="err" id="passErr"></div>
-    <div class="row">
-      <button class="bigbtn" id="passOk">Unlock</button>
-      <button class="bigbtn ghost" id="passCancel">Later</button>
-    </div>
-  </div>
-</div>
 
 <div id="toast"></div>
 
@@ -294,463 +209,436 @@ table.meta td:first-child{color:var(--dim);letter-spacing:.1em;text-transform:up
 <script>
 "use strict";
 
-/* ========== tiny helpers ========== */
+/* ================= helpers ================= */
 const $ = s => document.querySelector(s);
-const esc = s => String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let toastT;
-function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),2200); }
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2400);}
+const nfmt = n => Number(n).toLocaleString("en-GB");
 
-/* ========== IndexedDB (one blob) ========== */
+/* ================= storage ================= */
 const DB="stockscan", STORE="kv";
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);
   r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE)};
-  r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);});}
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function kvGet(k){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(STORE,"readonly").objectStore(STORE).get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error);});}
 async function kvSet(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(STORE,"readwrite").objectStore(STORE).put(v,k);t.onsuccess=()=>res();t.onerror=()=>rej(t.error);});}
 async function kvDel(k){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(STORE,"readwrite").objectStore(STORE).delete(k);t.onsuccess=()=>res();t.onerror=()=>rej(t.error);});}
+async function kvKeys(){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(STORE,"readonly").objectStore(STORE).getAllKeys();t.onsuccess=()=>res(t.result||[]);t.onerror=()=>rej(t.error);});}
 
-/* ========== state ========== */
-let ROWS=[], INDEX=new Map(), META={}, RECENT=[];
+/* ================= state ================= */
+const DEFAULT_SHOPS=[{id:"shop",name:"Shop",file:"stock.csv"}];
+let SHOPS=DEFAULT_SHOPS.slice();   // [{id,name,file}]
+let STOCK={};                      // shopId -> {rows:[], stamp, n, file}
+let HOME=null;                     // shop id
+let ITEMS=[];                      // merged product records
+let INDEX=new Map();
+let RECENT=[];
 
-/* ========== CSV ========== */
-function splitCSV(text, delim){
-  const rows=[]; let f="", row=[], q=false;
+/* ================= CSV ================= */
+function splitCSV(text,delim){
+  const rows=[];let f="",row=[],q=false;
   for(let i=0;i<text.length;i++){
     const c=text[i];
-    if(q){
-      if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; }
-      else f+=c;
-    }else{
-      if(c==='"') q=true;
-      else if(c===delim){ row.push(f); f=""; }
-      else if(c==="\n"){ row.push(f); rows.push(row); row=[]; f=""; }
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else{
+      if(c==='"')q=true;
+      else if(c===delim){row.push(f);f="";}
+      else if(c==="\n"){row.push(f);rows.push(row);row=[];f="";}
       else if(c==="\r"){}
       else f+=c;
     }
   }
-  if(f.length||row.length){ row.push(f); rows.push(row); }
+  if(f.length||row.length){row.push(f);rows.push(row);}
   return rows;
 }
-const norm = s => String(s||"").toLowerCase()
-  .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
-  .replace(/[^a-z0-9]/g,"");
-
-function pickCol(heads, cands){
+const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+function pickCol(heads,cands){
   const H=heads.map(norm);
-  for(const c of cands){ const i=H.indexOf(norm(c)); if(i>=0) return i; }
-  for(const c of cands){ const n=norm(c); const i=H.findIndex(h=>h.includes(n)&&n.length>3); if(i>=0) return i; }
+  for(const c of cands){const i=H.indexOf(norm(c));if(i>=0)return i;}
+  for(const c of cands){const n=norm(c);const i=H.findIndex(h=>h.includes(n)&&n.length>3);if(i>=0)return i;}
   return -1;
 }
 function money(v){
-  if(v==null) return null;
+  if(v==null)return null;
   let s=String(v).replace(/[^\d.,-]/g,"").trim();
-  if(!s) return null;
-  if(s.includes(",")) s=s.replace(/\./g,"").replace(",",".");
-  const n=parseFloat(s);
-  return isNaN(n)?null:n;
+  if(!s)return null;
+  if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");
+  const n=parseFloat(s);return isNaN(n)?null:n;
 }
-const eur = n => n==null ? "—" : n.toLocaleString("pt-PT",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
-
+const eur = n => n==null?"—":n.toLocaleString("pt-PT",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
 function parseStock(v){
   const s=String(v||"").trim();
   const m=s.match(/^(-?\d+)\s*\/\s*(-?\d+)$/);
-  if(m) return {qty:parseInt(m[1],10), alt:parseInt(m[2],10)};
+  if(m)return{qty:parseInt(m[1],10),alt:parseInt(m[2],10)};
   const n=parseInt(s.replace(/[^\d-]/g,""),10);
-  return {qty:isNaN(n)?0:n, alt:null};
+  return{qty:isNaN(n)?0:n,alt:null};
 }
-
-/* shelf-location parser — built from the real POS strings */
 function parseLoc(raw){
   const s=String(raw||"").trim();
-  if(!s) return null;
-  const up=s.toUpperCase();
-  const g=(re)=>{const m=up.match(re);return m?m[1].trim():null;};
+  if(!s)return null;
+  const up=s.toUpperCase(), g=re=>{const m=up.match(re);return m?m[1].trim():null;};
   const o={
-    // ZONA / ZONE  (the export contains both spellings)
     zona : g(/ZON[AE][\s.\-,]*([A-Z]\s*\d*|\d+)/),
-    // CAIXA / CAXIA, with or without N. / NO. / Nº
     caixa: g(/CA[IX][IX][AO][\s.\-,]*(?:N[O\u00BA.]*)?[\s.\-]*(\d+[A-Z]?)/),
-    // UP NO.106 / UP RF.2 / UP REF.1
     upn  : g(/\bUP[\s.\-]*(?:N[O\u00BA.]*|R\.?E?F\.?)[\s.\-]*(\d+)/),
     od   : g(/\bOD[\s.\-]*([A-Z]?\s*\d+[A-Z]?)/),
     raw  : s
   };
-  if(o.zona) o.zona=o.zona.replace(/\s+/g,"");
-  if(o.od)   o.od=o.od.replace(/\s+/g,"");
-  o.any = !!(o.zona||o.caixa||o.upn||o.od);
+  if(o.zona)o.zona=o.zona.replace(/\s+/g,"");
+  if(o.od)o.od=o.od.replace(/\s+/g,"");
+  o.any=!!(o.zona||o.caixa||o.upn||o.od);
   return o;
 }
-
 function keyVariants(code){
-  const c=String(code||"").trim();
-  const out=new Set();
-  if(!c) return out;
+  const c=String(code||"").trim(), out=new Set();
+  if(!c)return out;
   out.add(c);
-  const digits=c.replace(/\D/g,"");
-  if(digits){ out.add(digits); out.add(digits.replace(/^0+/,"")||"0"); }
+  const d=c.replace(/\D/g,"");
+  if(d){out.add(d);out.add(d.replace(/^0+/,"")||"0");}
+  return out;
+}
+function parseRows(text,fname){
+  const first=text.split(/\r?\n/,1)[0]||"";
+  const delim=(first.split(";").length>=first.split(",").length)?";":(first.split("\t").length>2?"\t":",");
+  const rows=splitCSV(text,delim).filter(r=>r.some(c=>String(c).trim()!==""));
+  if(rows.length<2)throw new Error("file has no data rows");
+  const heads=rows[0].map(h=>String(h).trim());
+  const cCode=pickCol(heads,["Código De Barras","Codigo De Barras","barcode","codigo","ean"]);
+  const cDesc=pickCol(heads,["Descrição","Descricao","description","artigo","produto","nome"]);
+  const cPrice=pickCol(heads,["Preço","Preco","price","pvp"]);
+  const cP2=pickCol(heads,["DIRECT CUSTOMER MONTAGEM PRICE","montagem"]);
+  const cQty=pickCol(heads,["Quantidade Em Stock","quantidade","stock","qty"]);
+  const cLoc=pickCol(heads,["Prateleira / Caixa","Prateleira","localizacao","location","caixa"]);
+  const cId=pickCol(heads,["ID","id","ref"]);
+  if(cCode<0)throw new Error("barcode column not found");
+  const out=[];
+  for(let i=1;i<rows.length;i++){
+    const r=rows[i], code=String(r[cCode]??"").trim();
+    if(!code)continue;
+    const st=parseStock(cQty>=0?r[cQty]:"");
+    out.push({
+      id:cId>=0?String(r[cId]??"").trim():"",
+      code,
+      desc:cDesc>=0?String(r[cDesc]??"").trim():"",
+      p1:cPrice>=0?money(r[cPrice]):null,
+      p2:cP2>=0?money(r[cP2]):null,
+      qty:st.qty, alt:st.alt,
+      loc:cLoc>=0?String(r[cLoc]??"").trim():""
+    });
+  }
   return out;
 }
 
-function buildIndex(){
+/* ================= merge across shops ================= */
+function rebuild(){
+  const byCode=new Map();
+  for(const sh of SHOPS){
+    const rows=(STOCK[sh.id]&&STOCK[sh.id].rows)||[];
+    for(const r of rows){
+      let it=byCode.get(r.code);
+      if(!it){ it={code:r.code,desc:r.desc,id:r.id,per:{}}; byCode.set(r.code,it); }
+      if(!it.desc&&r.desc)it.desc=r.desc;
+      if(!it.id&&r.id)it.id=r.id;
+      it.per[sh.id]={qty:r.qty,alt:r.alt,loc:r.loc,p1:r.p1,p2:r.p2,id:r.id};
+    }
+  }
+  ITEMS=[...byCode.values()];
+  for(const it of ITEMS){
+    const order=shopOrder();
+    const first=order.map(s=>it.per[s.id]).find(Boolean)||{};
+    it.p1=first.p1??null; it.p2=first.p2??null;
+    it.total=order.reduce((a,s)=>a+((it.per[s.id]&&it.per[s.id].qty)||0),0);
+    it.s=(it.code+" "+it.desc+" "+order.map(s=>it.per[s.id]?it.per[s.id].loc:"").join(" ")).toLowerCase();
+  }
   INDEX=new Map();
-  for(const r of ROWS){
-    for(const k of keyVariants(r.code)) if(!INDEX.has(k)) INDEX.set(k,r);
-  }
+  for(const it of ITEMS)for(const k of keyVariants(it.code))if(!INDEX.has(k))INDEX.set(k,it);
 }
-
-function importText(text, fname){
-  // pick delimiter from the header line
-  const first=text.split(/\r?\n/,1)[0]||"";
-  const delim = (first.split(";").length >= first.split(",").length) ? ";" :
-                (first.split("\t").length > 2 ? "\t" : ",");
-  const rows=splitCSV(text, delim).filter(r=>r.some(c=>String(c).trim()!==""));
-  if(rows.length<2) throw new Error("File has no data rows.");
-  const heads=rows[0].map(h=>String(h).trim());
-
-  const cCode = pickCol(heads,["Código De Barras","Codigo De Barras","barcode","codigo","ean"]);
-  const cDesc = pickCol(heads,["Descrição","Descricao","description","artigo","produto","nome"]);
-  const cPrice= pickCol(heads,["Preço","Preco","price","pvp"]);
-  const cP2   = pickCol(heads,["DIRECT CUSTOMER MONTAGEM PRICE","montagem"]);
-  const cQty  = pickCol(heads,["Quantidade Em Stock","quantidade","stock","qty"]);
-  const cLoc  = pickCol(heads,["Prateleira / Caixa","Prateleira","localizacao","location","caixa"]);
-  const cId   = pickCol(heads,["ID","id","ref"]);
-  if(cCode<0) throw new Error("Barcode column not found.");
-
-  const out=[];
-  for(let i=1;i<rows.length;i++){
-    const r=rows[i];
-    const code=String(r[cCode]??"").trim();
-    if(!code) continue;
-    const st=parseStock(cQty>=0?r[cQty]:"");
-    out.push({
-      id  : cId>=0 ? String(r[cId]??"").trim() : "",
-      code,
-      desc: cDesc>=0 ? String(r[cDesc]??"").trim() : "",
-      p1  : cPrice>=0? money(r[cPrice]) : null,
-      p2  : cP2>=0   ? money(r[cP2])    : null,
-      qty : st.qty,
-      alt : st.alt,
-      loc : cLoc>=0 ? String(r[cLoc]??"").trim() : "",
-      s   : ""
-    });
-  }
-  for(const r of out) r.s = (r.code+" "+r.desc+" "+r.loc).toLowerCase();
-  ROWS=out;
-  META={ file:fname, when:new Date().toISOString(), n:out.length, delim, source:"local",
-         cols:heads.filter(Boolean).length };
-  buildIndex();
-  return out.length;
+function shopOrder(){
+  const h=SHOPS.filter(s=>s.id===HOME), o=SHOPS.filter(s=>s.id!==HOME);
+  return h.concat(o);
 }
+function lookup(code){ for(const k of keyVariants(code)){const r=INDEX.get(k);if(r)return r;} return null; }
 
-async function persist(){ await kvSet("catalog",{rows:ROWS,meta:META}); }
-
-async function boot(){
-  try{
-    const c=await kvGet("catalog");
-    if(c&&c.rows){ ROWS=c.rows; META=c.meta||{}; buildIndex(); }
-    const rc=await kvGet("recent"); if(Array.isArray(rc)) RECENT=rc;
-  }catch(e){ console.warn(e); }
-  paintCount(); paintMeta(); paintRecent();
-  if(!ROWS.length) syncMsg("Looking for the shared catalogue…");
-  syncRemote(false).catch(e=>console.warn(e));
+/* ================= rendering ================= */
+function paintCount(){
+  const n=ITEMS.length;
+  $("#count").textContent = n ? nfmt(n)+" items · "+SHOPS.length+(SHOPS.length>1?" shops":" shop") : "no data";
 }
-
-/* ========== rendering ========== */
-function paintCount(){ $("#count").textContent = ROWS.length ? ROWS.length.toLocaleString("en-GB")+" items" : "no data"; }
-function paintMeta(){
-  const b=$("#metaBody");
-  if(!ROWS.length){ b.innerHTML='<tr><td colspan="2" style="color:var(--dim)">No catalogue imported yet</td></tr>'; return; }
-  const d=META.when?new Date(META.when):null;
-  b.innerHTML=[
-    ["Source", META.source==="team" ? "shared catalogue" : "imported on this phone"],
-    ["File", META.file||"—"],
-    ["Imported", d?d.toLocaleString("en-GB"):"—"],
-    ["Products", ROWS.length.toLocaleString("en-GB")],
-    ["In stock", ROWS.filter(r=>r.qty>0).length.toLocaleString("en-GB")],
-    ["No location", ROWS.filter(r=>!r.loc).length.toLocaleString("en-GB")],
-    ["Separator", META.delim===";"?"semicolon":META.delim||"—"]
-  ].map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
-}
-
 function plateHTML(loc){
   const p=parseLoc(loc);
-  if(!p) return `<div class="plate none"><u>Location</u><div class="raw">NO LOCATION IN FILE</div></div>`;
-  if(!p.any) return `<div class="plate"><u>Location</u><div class="raw">${esc(p.raw)}</div></div>`;
+  if(!p)return `<div class="plate none"><u>Location</u><div class="raw">NO LOCATION IN FILE</div></div>`;
+  if(!p.any)return `<div class="plate"><u>Location</u><div class="raw">${esc(p.raw)}</div></div>`;
   const c=[];
-  if(p.zona)  c.push(`<div class="chip lg"><u>Zone</u><b>${esc(p.zona)}</b></div>`);
-  if(p.caixa) c.push(`<div class="chip lg"><u>Box</u><b>${esc(p.caixa)}</b></div>`);
-  if(p.upn)   c.push(`<div class="chip sm"><u>UP</u><b>${esc(p.upn)}</b></div>`);
-  if(p.od)    c.push(`<div class="chip sm"><u>OD</u><b>${esc(p.od)}</b></div>`);
+  if(p.zona) c.push(`<div class="chip lg"><u>Zone</u><b>${esc(p.zona)}</b></div>`);
+  if(p.caixa)c.push(`<div class="chip lg"><u>Box</u><b>${esc(p.caixa)}</b></div>`);
+  if(p.upn)  c.push(`<div class="chip sm"><u>UP</u><b>${esc(p.upn)}</b></div>`);
+  if(p.od)   c.push(`<div class="chip sm"><u>OD</u><b>${esc(p.od)}</b></div>`);
   return `<div class="plate"><u>Location</u><div class="chips">${c.join("")}</div></div>`;
 }
-
-function cardHTML(r){
-  const zero = !(r.qty>0);
-  return `<div class="card">
-    <div class="code">${esc(r.code)}<small>${r.id?"ID "+esc(r.id):""}</small></div>
-    <div class="desc">${esc(r.desc||"(no description)")}</div>
+function shopHTML(sh,it,solo){
+  const d=it.per[sh.id];
+  if(!d) return `<div class="shop none${sh.id===HOME?" home":""}">
+      <div class="shophdr"><b>${esc(sh.name)}</b>${sh.id===HOME?"<span>my shop</span>":""}</div>
+      <div class="notlisted">not listed in this shop</div></div>`;
+  const zero=!(d.qty>0);
+  const diff = !solo && d.p1!=null && it.p1!=null && d.p1!==it.p1;
+  return `<div class="shop${sh.id===HOME?" home":""}">
+    <div class="shophdr"><b>${esc(sh.name)}</b>${sh.id===HOME?"<span>my shop</span>":""}${diff?`<em>${esc(eur(d.p1))} here</em>`:""}</div>
     <div class="strip">
-      <div class="cellbox ${zero?"zero":"ok"}"><u>In stock</u><b>${r.qty}</b></div>
-      <div class="cellbox"><u>Total bought</u><b>${r.alt!=null?r.alt:"—"}</b></div>
-      <div class="cellbox"><u>Price</u><b style="font-size:17px">${esc(eur(r.p1))}</b></div>
-      <div class="cellbox"><u>With fitting</u><b style="font-size:17px">${esc(eur(r.p2))}</b></div>
+      <div class="cellbox ${zero?"zero":"ok"}"><u>In stock</u><b>${d.qty}</b></div>
+      <div class="cellbox"><u>Total bought</u><b>${d.alt!=null?d.alt:"—"}</b></div>
     </div>
-    ${plateHTML(r.loc)}
+    ${plateHTML(d.loc)}
   </div>`;
 }
-
+function cardHTML(it){
+  const order=shopOrder(), solo=SHOPS.length===1;
+  return `<div class="card">
+    <div class="code">${esc(it.code)}<small>${it.id?"ID "+esc(it.id):""}</small></div>
+    <div class="desc">${esc(it.desc||"(no description)")}</div>
+    <div class="strip">
+      <div class="cellbox"><u>Price</u><b style="font-size:17px">${esc(eur(it.p1))}</b></div>
+      <div class="cellbox"><u>With fitting</u><b style="font-size:17px">${esc(eur(it.p2))}</b></div>
+      ${solo?"":`<div class="cellbox ${it.total>0?"ok":"zero"}"><u>All shops</u><b>${it.total}</b></div>`}
+    </div>
+    <div class="shopwrap">${order.map(s=>shopHTML(s,it,solo)).join("")}</div>
+  </div>`;
+}
 function showResult(code){
-  const r = lookup(code);
-  $("#result").innerHTML = r ? cardHTML(r)
-    : `<div class="miss"><b>${esc(code)}</b>This code is not in the imported catalogue</div>`;
-  pushRecent(code, r);
+  const it=lookup(code);
+  $("#result").innerHTML = it ? cardHTML(it)
+    : `<div class="miss"><b>${esc(code)}</b>This code is not in the catalogue</div>`;
+  pushRecent(code,it);
 }
-function lookup(code){
-  for(const k of keyVariants(code)){ const r=INDEX.get(k); if(r) return r; }
-  return null;
+function stockLine(it){
+  return shopOrder().map(s=>{
+    const d=it.per[s.id];
+    const q=d?d.qty:0;
+    return `<i class="${q>0?"":"z"}">${esc(s.name.slice(0,3).toUpperCase())} ${d?q:"–"}</i>`;
+  }).join(" · ");
 }
-function pushRecent(code,r){
-  RECENT = [{code, desc:r?r.desc:"", qty:r?r.qty:null, t:Date.now()}]
-           .concat(RECENT.filter(x=>x.code!==code)).slice(0,12);
+function pushRecent(code,it){
+  RECENT=[{code,desc:it?it.desc:"",line:it?stockLine(it):"",t:Date.now()}]
+    .concat(RECENT.filter(x=>x.code!==code)).slice(0,12);
   kvSet("recent",RECENT).catch(()=>{});
   paintRecent();
 }
 function paintRecent(){
-  $("#recentHdr").hidden = !RECENT.length;
-  $("#recent").innerHTML = RECENT.map(x=>`
+  $("#recentHdr").hidden=!RECENT.length;
+  $("#recent").innerHTML=RECENT.map(x=>`
     <button class="hit" data-code="${esc(x.code)}">
       <div class="h1">${esc(x.code)}</div>
       <div class="h2">${esc(x.desc||"— not found —")}</div>
-      <div class="h3">${x.qty==null?"":"STOCK "+x.qty+" · "}${new Date(x.t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</div>
+      <div class="h3">${x.line||""}${x.line?" · ":""}${new Date(x.t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</div>
     </button>`).join("");
 }
 $("#recent").addEventListener("click",e=>{
-  const b=e.target.closest("[data-code]"); if(!b) return;
-  showResult(b.dataset.code); window.scrollTo({top:0,behavior:"smooth"});
+  const b=e.target.closest("[data-code]");if(!b)return;
+  showResult(b.dataset.code);window.scrollTo({top:0,behavior:"smooth"});
 });
 
-/* ========== search ========== */
+function paintMeta(){
+  const b=$("#metaBody");
+  if(!SHOPS.length){b.innerHTML="";return;}
+  b.innerHTML=SHOPS.map(sh=>{
+    const st=STOCK[sh.id];
+    const when=st&&st.stamp?new Date(st.stamp).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"—";
+    const val=st?`${nfmt(st.n)} products<br>updated ${esc(when)}<br><span style="color:var(--dim)">${esc(sh.file)}</span>`
+                : `<span style="color:var(--red)">nothing loaded</span><br><span style="color:var(--dim)">${esc(sh.file)}</span>`;
+    return `<tr><td>${esc(sh.name)}${sh.id===HOME?" ★":""}</td><td>${val}</td></tr>`;
+  }).join("");
+}
+function paintHome(){
+  $("#homepick").innerHTML=SHOPS.map(s=>
+    `<button data-shop="${esc(s.id)}" aria-pressed="${s.id===HOME}">${esc(s.name)}</button>`).join("");
+  $("#importShop").innerHTML=SHOPS.map(s=>
+    `<option value="${esc(s.id)}"${s.id===HOME?" selected":""}>Import into: ${esc(s.name)}</option>`).join("");
+}
+$("#homepick").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-shop]");if(!b)return;
+  HOME=b.dataset.shop; await kvSet("home",HOME);
+  rebuild(); paintHome(); paintMeta(); paintCount();
+  toast("My shop: "+(SHOPS.find(s=>s.id===HOME)||{}).name);
+});
+
+/* ================= search ================= */
 let sT;
-$("#search").addEventListener("input",e=>{ clearTimeout(sT); const v=e.target.value; sT=setTimeout(()=>runSearch(v),140); });
+$("#search").addEventListener("input",e=>{clearTimeout(sT);const v=e.target.value;sT=setTimeout(()=>runSearch(v),140);});
 function runSearch(q){
   q=q.trim().toLowerCase();
   const box=$("#hits");
-  if(q.length<2){ box.innerHTML=""; return; }
-  const terms=q.split(/\s+/);
-  const out=[];
-  for(const r of ROWS){ if(terms.every(t=>r.s.includes(t))){ out.push(r); if(out.length>=60) break; } }
-  box.innerHTML = out.length ? out.map(r=>`
-    <button class="hit" data-code="${esc(r.code)}">
-      <div class="h1">${esc(r.code)}</div>
-      <div class="h2">${esc(r.desc)}</div>
-      <div class="h3">STOCK ${r.qty} · ${esc(eur(r.p1))} · ${esc(r.loc||"no location")}</div>
+  if(q.length<2){box.innerHTML="";return;}
+  const terms=q.split(/\s+/),out=[];
+  for(const it of ITEMS){if(terms.every(t=>it.s.includes(t))){out.push(it);if(out.length>=60)break;}}
+  box.innerHTML=out.length?out.map(it=>`
+    <button class="hit" data-code="${esc(it.code)}">
+      <div class="h1">${esc(it.code)}</div>
+      <div class="h2">${esc(it.desc)}</div>
+      <div class="h3">${stockLine(it)} · ${esc(eur(it.p1))}</div>
     </button>`).join("")
-    : `<div class="note">No results for “${esc(q)}”.</div>`;
+    :`<div class="note">No results for “${esc(q)}”.</div>`;
 }
 $("#hits").addEventListener("click",e=>{
-  const b=e.target.closest("[data-code]"); if(!b) return;
-  showResult(b.dataset.code); switchTab("scan"); window.scrollTo({top:0,behavior:"smooth"});
+  const b=e.target.closest("[data-code]");if(!b)return;
+  showResult(b.dataset.code);switchTab("scan");window.scrollTo({top:0,behavior:"smooth"});
 });
 
-/* ========== tabs ========== */
+/* ================= tabs ================= */
 function switchTab(p){
-  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.p===p));
-  document.querySelectorAll(".pane").forEach(s=>s.hidden = s.id!=="p-"+p);
-  if(p!=="scan") stopCam();
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===p));
+  document.querySelectorAll(".pane").forEach(s=>s.hidden=s.id!=="p-"+p);
+  if(p!=="scan")stopCam();
 }
-$("#tabs").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) switchTab(b.dataset.p); });
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)switchTab(b.dataset.p);});
 
-/* ========== import ========== */
+/* ================= manual import ================= */
 $("#btnPick").addEventListener("click",()=>$("#file").click());
-$("#file").addEventListener("change",e=>{ const f=e.target.files[0]; if(f) readFile(f); e.target.value=""; });
+$("#file").addEventListener("change",e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value="";});
 ["dragover","drop"].forEach(ev=>$("#drop").addEventListener(ev,e=>{
-  e.preventDefault(); if(ev==="drop"&&e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+  e.preventDefault();if(ev==="drop"&&e.dataTransfer.files[0])readFile(e.dataTransfer.files[0]);
 }));
+function decodeText(buf){
+  let t=new TextDecoder("utf-8").decode(buf);
+  if(t.includes("\uFFFD"))t=new TextDecoder("windows-1252").decode(buf);
+  if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
+  return t;
+}
 async function readFile(f){
+  const shopId=$("#importShop").value||SHOPS[0].id;
   try{
-    const buf=await f.arrayBuffer();
-    let text=new TextDecoder("utf-8").decode(buf);
-    if(text.includes("\uFFFD")) text=new TextDecoder("windows-1252").decode(buf); // POS sometimes exports ANSI
-    if(text.charCodeAt(0)===0xFEFF) text=text.slice(1);
-    const n=importText(text,f.name);
-    await persist();
-    paintCount(); paintMeta();
-    toast(n.toLocaleString("en-GB")+" products imported");
+    const rows=parseRows(decodeText(await f.arrayBuffer()),f.name);
+    STOCK[shopId]={rows,stamp:new Date().toISOString(),n:rows.length,file:f.name};
+    await kvSet("stock:"+shopId,STOCK[shopId]);
+    rebuild();paintCount();paintMeta();
+    toast(nfmt(rows.length)+" products into "+(SHOPS.find(s=>s.id===shopId)||{}).name);
     switchTab("scan");
-  }catch(err){ console.error(err); toast("Error: "+err.message); }
+  }catch(err){console.error(err);toast("Error: "+err.message);}
 }
 $("#btnClear").addEventListener("click",async()=>{
-  if(!confirm("Clear the catalogue stored on this phone?")) return;
-  ROWS=[];INDEX=new Map();META={};RECENT=[];
-  await kvDel("catalog"); await kvDel("recent");
+  if(!confirm("Clear everything stored on this phone?"))return;
+  for(const k of await kvKeys())await kvDel(k);
+  STOCK={};ITEMS=[];INDEX=new Map();RECENT=[];
   paintCount();paintMeta();paintRecent();$("#result").innerHTML="";
-  toast("Catalogue cleared");
+  toast("Cleared");
 });
 
-/* ========== shared catalogue (encrypted, served from the same folder) ========== */
-const REMOTE="catalog.enc", MAGIC=[83,83,67,49]; // "SSC1"
-
-const te=new TextEncoder(), td=new TextDecoder();
-async function deriveKey(pass,salt){
-  const km=await crypto.subtle.importKey("raw",te.encode(pass),"PBKDF2",false,["deriveKey"]);
-  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},
-    km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
-}
-const canZip = ()=> typeof CompressionStream!=="undefined";
-async function gzip(u8){
-  if(!canZip()) return {z:0,d:u8};
-  const b=await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
-  return {z:1,d:new Uint8Array(b)};
-}
-async function gunzip(u8){
-  const b=await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-  return new Uint8Array(b);
-}
-async function sha256hex(u8){
-  const h=new Uint8Array(await crypto.subtle.digest("SHA-256",u8));
-  return Array.from(h,b=>b.toString(16).padStart(2,"0")).join("");
-}
-
-async function packCatalogue(pass){
-  const payload=te.encode(JSON.stringify({rows:ROWS,meta:META,at:Date.now()}));
-  const g=await gzip(payload);
-  const salt=crypto.getRandomValues(new Uint8Array(16));
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const key=await deriveKey(pass,salt);
-  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,g.d));
-  const out=new Uint8Array(33+ct.length);
-  out.set(MAGIC,0); out[4]=g.z; out.set(salt,5); out.set(iv,21); out.set(ct,33);
-  return out;
-}
-async function unpackCatalogue(bytes,pass){
-  for(let i=0;i<4;i++) if(bytes[i]!==MAGIC[i]) throw new Error("BADFILE");
-  const z=bytes[4], salt=bytes.slice(5,21), iv=bytes.slice(21,33), ct=bytes.slice(33);
-  const key=await deriveKey(pass,salt);
-  let plain;
-  try{ plain=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ct)); }
-  catch(e){ throw new Error("BADPASS"); }
-  if(z){ if(!canZip()) throw new Error("NOZIP"); plain=await gunzip(plain); }
-  return JSON.parse(td.decode(plain));
-}
-
-/* password sheet */
-let passResolve=null;
-function askPass(why){
-  $("#passWhy").textContent = why || "A shared catalogue is published for this shop. Enter the password to unlock it on this phone. You only do this once.";
-  $("#passErr").textContent=""; $("#passIn").value="";
-  $("#veil").hidden=false; setTimeout(()=>$("#passIn").focus(),80);
-  return new Promise(r=>{ passResolve=r; });
-}
-function closePass(v){ $("#veil").hidden=true; const r=passResolve; passResolve=null; if(r) r(v); }
-$("#passOk").addEventListener("click",()=>closePass($("#passIn").value));
-$("#passCancel").addEventListener("click",()=>closePass(null));
-$("#passIn").addEventListener("keydown",e=>{ if(e.key==="Enter") closePass($("#passIn").value); });
-
+/* ================= live sync from the repository ================= */
 function syncMsg(text,warn){
   const b=$("#syncbar");
-  if(!text){ b.hidden=true; return; }
-  b.hidden=false; b.textContent=text; b.classList.toggle("warn",!!warn);
+  if(!text){b.hidden=true;return;}
+  b.hidden=false;b.textContent=text;b.classList.toggle("warn",!!warn);
 }
-
+async function loadConfig(){
+  try{
+    const r=await fetch("shops.json?t="+Date.now(),{cache:"no-store"});
+    if(r.ok){
+      const j=await r.json();
+      const list=Array.isArray(j)?j:(j.shops||[]);
+      const clean=list.filter(s=>s&&s.file).map((s,i)=>({
+        id:String(s.id||s.name||("shop"+i)).toLowerCase().replace(/[^a-z0-9]+/g,"-"),
+        name:String(s.name||s.id||("Shop "+(i+1))),
+        file:String(s.file)
+      }));
+      if(clean.length){SHOPS=clean;await kvSet("shops",SHOPS);return;}
+    }
+  }catch(e){}
+  const saved=await kvGet("shops").catch(()=>null);
+  SHOPS = (saved&&saved.length) ? saved : DEFAULT_SHOPS.slice();
+}
+let syncing=false;
 async function syncRemote(manual){
-  if(!location.protocol.startsWith("http")) return;
-  if(!window.isSecureContext){ if(manual) toast("Shared catalogue needs HTTPS"); return; }
-  let bytes;
+  if(syncing)return;
+  if(!location.protocol.startsWith("http"))return;
+  syncing=true;
   try{
-    const r=await fetch(REMOTE+"?t="+Date.now(),{cache:"no-store"});
-    if(!r.ok) throw new Error("HTTP "+r.status);
-    bytes=new Uint8Array(await r.arrayBuffer());
-  }catch(e){
-    if(manual) toast(navigator.onLine ? "No catalogue published yet" : "Offline — using the copy on this phone");
-    return;
-  }
-  const hash=await sha256hex(bytes);
-  const seen=await kvGet("remoteHash").catch(()=>null);
-  if(hash===seen && ROWS.length){ if(manual) toast("Already up to date"); return; }
+    await loadConfig();
+    if(!SHOPS.some(s=>s.id===HOME))HOME=SHOPS[0]&&SHOPS[0].id;
+    paintHome();
 
-  let pass=await kvGet("pass").catch(()=>null);
-  let data=null;
-  for(let attempt=0;attempt<4;attempt++){
-    if(!pass){
-      pass=await askPass(ROWS.length
-        ? "A new catalogue was published. Enter the password to load it."
-        : null);
-      if(pass===null){ syncMsg("Shared catalogue locked — tap Data to unlock",true); return; }
+    let changed=0, failed=0;
+    for(const sh of SHOPS){
+      try{
+        const r=await fetch(sh.file+"?t="+Date.now(),{cache:"no-store"});
+        if(!r.ok){failed++;continue;}
+        const buf=await r.arrayBuffer();
+        if(!buf.byteLength){failed++;continue;}
+        const stamp=r.headers.get("last-modified");
+        const sig=(r.headers.get("etag")||"")+"|"+(stamp||"")+"|"+buf.byteLength;
+        const seen=await kvGet("sig:"+sh.id).catch(()=>null);
+        if(sig===seen&&STOCK[sh.id])continue;
+        const rows=parseRows(decodeText(buf),sh.file);
+        STOCK[sh.id]={rows,stamp:stamp?new Date(stamp).toISOString():new Date().toISOString(),n:rows.length,file:sh.file};
+        await kvSet("stock:"+sh.id,STOCK[sh.id]);
+        await kvSet("sig:"+sh.id,sig);
+        changed++;
+      }catch(e){failed++;}
     }
-    try{ data=await unpackCatalogue(bytes,pass); break; }
-    catch(err){
-      if(err.message==="BADPASS"){ pass=null; $("#passErr").textContent="Wrong password"; await new Promise(r=>setTimeout(r,60)); continue; }
-      if(err.message==="NOZIP"){ toast("This browser is too old to open the catalogue"); return; }
-      toast("Catalogue file is not readable"); return;
-    }
-  }
-  if(!data){ syncMsg("Could not unlock the shared catalogue",true); return; }
 
-  ROWS=data.rows||[]; META=data.meta||{}; META.source="team"; META.at=data.at||Date.now();
-  buildIndex(); await persist();
-  await kvSet("remoteHash",hash); await kvSet("pass",pass);
-  paintCount(); paintMeta();
-  syncMsg("Catalogue synced · "+ROWS.length.toLocaleString("en-GB")+" products");
-  setTimeout(()=>syncMsg(""),4000);
-  toast("Catalogue updated — "+ROWS.length.toLocaleString("en-GB")+" products");
+    if(changed){
+      rebuild();paintCount();paintMeta();
+      const newest=SHOPS.map(s=>STOCK[s.id]&&STOCK[s.id].stamp).filter(Boolean).sort().pop();
+      const when=newest?new Date(newest).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+      syncMsg("Updated "+when+" · "+nfmt(ITEMS.length)+" items");
+      setTimeout(()=>syncMsg(""),6000);
+      toast("Catalogue updated — "+nfmt(ITEMS.length)+" items");
+    }else if(ITEMS.length){
+      syncMsg("Catalogue up to date · "+nfmt(ITEMS.length)+" items");
+      setTimeout(()=>syncMsg(""),3500);
+      if(manual)toast("Already up to date");
+    }else{
+      syncMsg(failed?"Nothing published yet — check the file names in Data":"No catalogue found",true);
+    }
+  } finally { syncing=false; }
+}
+$("#btnResync").addEventListener("click",()=>syncRemote(true));
+
+/* ================= boot ================= */
+async function boot(){
+  try{
+    const saved=await kvGet("shops").catch(()=>null);
+    if(saved&&saved.length)SHOPS=saved;
+    HOME=await kvGet("home").catch(()=>null);
+    if(!HOME||!SHOPS.some(s=>s.id===HOME))HOME=SHOPS[0]&&SHOPS[0].id;
+    for(const sh of SHOPS){
+      const st=await kvGet("stock:"+sh.id).catch(()=>null);
+      if(st&&st.rows)STOCK[sh.id]=st;
+    }
+    const rc=await kvGet("recent").catch(()=>null);
+    if(Array.isArray(rc))RECENT=rc;
+  }catch(e){console.warn(e);}
+  rebuild();paintHome();paintCount();paintMeta();paintRecent();
+  syncMsg(ITEMS.length?"Checking for today’s catalogue…":"Looking for the catalogue…");
+  syncRemote(false).catch(e=>console.warn(e));
 }
 
-$("#btnResync").addEventListener("click",()=>syncRemote(true));
-$("#btnForget").addEventListener("click",async()=>{
-  await kvDel("pass"); await kvDel("remoteHash");
-  toast("Password forgotten on this phone");
-});
-$("#btnPublish").addEventListener("click",async()=>{
-  if(!ROWS.length){ toast("Import a CSV first"); return; }
-  const pass=await askPass("Choose a password for the shared catalogue file. Everyone in the shop types this once on their phone. Keep it somewhere safe — it cannot be recovered.");
-  if(!pass){ return; }
-  if(pass.length<4){ toast("Password too short"); return; }
-  try{
-    const bytes=await packCatalogue(pass);
-    const url=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
-    const a=document.createElement("a"); a.href=url; a.download="catalog.enc"; a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),3000);
-    await kvSet("pass",pass);
-    toast("catalog.enc saved — upload it to GitHub");
-  }catch(e){ console.error(e); toast("Could not build the file"); }
-});
-
-/* ========== scanner ========== */
-let stream=null, running=false, detector=null, zx=null, track=null, torchOn=false, lastHit="", lastT=0;
-
+/* ================= scanner ================= */
+let stream=null,running=false,detector=null,zx=null,track=null,torchOn=false,lastHit="",lastT=0;
 function beep(){
   try{
-    const A=window.AudioContext||window.webkitAudioContext; if(!A) return;
-    const c=new A(), o=c.createOscillator(), g=c.createGain();
-    o.type="square"; o.frequency.value=1180; g.gain.value=.06;
-    o.connect(g); g.connect(c.destination); o.start();
+    const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+    const c=new A(),o=c.createOscillator(),g=c.createGain();
+    o.type="square";o.frequency.value=1180;g.gain.value=.06;
+    o.connect(g);g.connect(c.destination);o.start();
     setTimeout(()=>{o.stop();c.close();},110);
   }catch(e){}
-  if(navigator.vibrate) navigator.vibrate(45);
+  if(navigator.vibrate)navigator.vibrate(45);
 }
-
 async function startCam(){
-  if(running) { stopCam(); return; }
-  if(!ROWS.length){ toast("Import the CSV first — Data tab"); switchTab("data"); return; }
-  if(!window.isSecureContext){ toast("Camera needs HTTPS — open the GitHub Pages link"); return; }
+  if(running){stopCam();return;}
+  if(!ITEMS.length){toast("No catalogue loaded yet");switchTab("data");return;}
+  if(!window.isSecureContext){toast("Camera needs HTTPS — open the GitHub Pages link");return;}
   try{
-    stream = await navigator.mediaDevices.getUserMedia({
-      video:{ facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080},
-              focusMode:"continuous", advanced:[{focusMode:"continuous"}] },
-      audio:false
-    });
-  }catch(err){ toast("No camera access: "+err.name); return; }
-
-  const v=$("#cam"); v.srcObject=stream; await v.play().catch(()=>{});
-  track = stream.getVideoTracks()[0];
-  const caps = track.getCapabilities ? track.getCapabilities() : {};
-  $("#btnTorch").hidden = !("torch" in caps);
-  torchOn=false;
-  $("#camoff").hidden=true; $("#reticle").hidden=false;
-  $("#btnCam").textContent="Stop";
-  running=true;
-
-  // native detector where it exists (Android Chrome) — much faster
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080},
+             advanced:[{focusMode:"continuous"}]},audio:false});
+  }catch(err){toast("No camera access: "+err.name);return;}
+  const v=$("#cam");v.srcObject=stream;await v.play().catch(()=>{});
+  track=stream.getVideoTracks()[0];
+  const caps=track.getCapabilities?track.getCapabilities():{};
+  $("#btnTorch").hidden=!("torch" in caps);torchOn=false;
+  $("#camoff").hidden=true;$("#reticle").hidden=false;
+  $("#btnCam").textContent="Stop";running=true;
   detector=null;
   if("BarcodeDetector" in window){
     try{
@@ -760,76 +648,75 @@ async function startCam(){
           ["code_128","code_39","code_93","ean_13","ean_8","upc_a","upc_e","itf","codabar","qr_code"].includes(f))});
     }catch(e){}
   }
-  if(!detector) zx = zx || makeZX();
+  if(!detector)zx=zx||makeZX();
   loop();
 }
 function makeZX(){
-  const hints=new Map();
-  const F=ZXing.BarcodeFormat, H=ZXing.DecodeHintType;
+  const hints=new Map(),F=ZXing.BarcodeFormat,H=ZXing.DecodeHintType;
   hints.set(H.POSSIBLE_FORMATS,[F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.CODABAR,F.QR_CODE]);
   hints.set(H.TRY_HARDER,true);
-  const r=new ZXing.MultiFormatReader(); r.setHints(hints); return r;
+  const r=new ZXing.MultiFormatReader();r.setHints(hints);return r;
 }
 function stopCam(){
   running=false;
-  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
-  track=null; torchOn=false;
-  $("#cam").srcObject=null; $("#camoff").hidden=false; $("#reticle").hidden=true;
-  $("#btnCam").textContent="Open camera"; $("#btnTorch").hidden=true;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  track=null;torchOn=false;
+  $("#cam").srcObject=null;$("#camoff").hidden=false;$("#reticle").hidden=true;
+  $("#btnCam").textContent="Open camera";$("#btnTorch").hidden=true;
 }
 $("#btnCam").addEventListener("click",startCam);
 $("#btnTorch").addEventListener("click",async()=>{
-  if(!track) return;
+  if(!track)return;
   torchOn=!torchOn;
-  try{ await track.applyConstraints({advanced:[{torch:torchOn}]}); $("#btnTorch").textContent = torchOn?"Light ON":"Light"; }
-  catch(e){ toast("Torch not supported"); }
+  try{await track.applyConstraints({advanced:[{torch:torchOn}]});$("#btnTorch").textContent=torchOn?"Light ON":"Light";}
+  catch(e){toast("Torch not supported");}
 });
-
-const cv=document.createElement("canvas"), cx=cv.getContext("2d",{willReadFrequently:true});
+const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
 async function loop(){
-  if(!running) return;
+  if(!running)return;
   const v=$("#cam");
-  if(v.readyState>=2 && v.videoWidth){
-    // decode only the reticle band — faster and stops accidental neighbour reads
-    const bw=Math.round(v.videoWidth*0.86), bh=Math.round(v.videoHeight*0.34);
-    const bx=Math.round((v.videoWidth-bw)/2), by=Math.round((v.videoHeight-bh)/2);
-    cv.width=bw; cv.height=bh;
+  if(v.readyState>=2&&v.videoWidth){
+    const bw=Math.round(v.videoWidth*0.86),bh=Math.round(v.videoHeight*0.34);
+    const bx=Math.round((v.videoWidth-bw)/2),by=Math.round((v.videoHeight-bh)/2);
+    cv.width=bw;cv.height=bh;
     cx.drawImage(v,bx,by,bw,bh,0,0,bw,bh);
     let code=null;
     try{
       if(detector){
         const res=await detector.detect(cv);
-        if(res&&res.length) code=res[0].rawValue;
+        if(res&&res.length)code=res[0].rawValue;
       }else{
         const d=cx.getImageData(0,0,bw,bh);
         const lum=new ZXing.RGBLuminanceSource(toLum(d.data,bw*bh),bw,bh);
         const bmp=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));
-        try{ code=zx.decode(bmp).getText(); }catch(e){}
-        finally{ zx.reset(); }
+        try{code=zx.decode(bmp).getText();}catch(e){}
+        finally{zx.reset();}
       }
     }catch(e){}
-    if(code) onCode(String(code).trim());
+    if(code)onCode(String(code).trim());
   }
   requestAnimationFrame(loop);
 }
 function toLum(d,n){
   const out=new Uint8ClampedArray(n);
-  for(let i=0,j=0;i<n;i++,j+=4) out[i]=(d[j]*306+d[j+1]*601+d[j+2]*117)>>10;
+  for(let i=0,j=0;i<n;i++,j+=4)out[i]=(d[j]*306+d[j+1]*601+d[j+2]*117)>>10;
   return out;
 }
 function onCode(code){
   const now=Date.now();
-  if(code===lastHit && now-lastT<1600) return;
-  lastHit=code; lastT=now;
-  beep();
-  showResult(code);
+  if(code===lastHit&&now-lastT<1600)return;
+  lastHit=code;lastT=now;beep();showResult(code);
 }
 
-/* ========== service worker ========== */
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+/* ================= lifecycle ================= */
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
   window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-document.addEventListener("visibilitychange",()=>{ if(document.hidden) stopCam(); });
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)stopCam();
+  else syncRemote(false).catch(()=>{});
+});
+window.addEventListener("online",()=>syncRemote(false).catch(()=>{}));
 boot();
 </script>
 </body>
